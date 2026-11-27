@@ -1,4 +1,4 @@
-
+# Projekt létrehozása
 
 https://start.spring.io/
 
@@ -27,3 +27,162 @@ Spring Boot DevTools	Fejlesztés közbeni újratöltés
 
 Generate gombra katt.
 
+Ellenőrző feladat
+Indítsd el az alkalmazást:
+Terminálba: `./mvnw spring-boot:run`
+
+Ha sikeresen elindult, a konzolban keresd a Started BudgetTrackerApplication üzenetet.
+
+ctrl+c-vel tudod leállítani.
+
+# MongoDB kapcsolat kialakítása
+
+## MongoDB Atlas
+
+Nyisd meg: MongoDB Atlas
+- Hozz létre egy ingyenes Free clustert.
+- Hozz létre egy adatbázis-felhasználót.
+- Állítsd be a Network Access hozzáférést.
+- Keresd ki a MongoDB connection stringet.
+
+QuickStart osztályt az atlas weboldalról másoltam ki.
+A db adatait tartalmazó env fájlt a weboldalról töltsd le és csak .env legyen a neve.
+
+
+## Spring Boot konfiguráció
+
+A src/main/resources/application.properties fájlban konfiguráld be a MongoDB-kapcsolatot.
+
+A MONGODB_URI connection stringet környezeti változóban abban amit az atlas oldaláról letöltöttél. 
+spring.mongodb.uri=${MONGODB_URI}
+
+spring.mongodb.database=budget_tracker
+
+## Teszteld a kapcsolatot
+
+Terminálba: `./mvnw spring-boot:run`
+
+Itt megjelenik egy bejelentkező felület:
+http://localhost:8080/
+
+
+Leteszteljük, hogy működik-e a MongoDB-s kapcsolat. Most készítünk egy egyszerű diagnosztikai végpontot.
+
+controller/DatabaseController.java
+
+Linux Mint-en környezeti változó beállítása:
+Terminálba: `export MONGODB_URI='mongodb+srv://FELHASZNALO:JELSZO@cluster....mongodb.net/budget_tracker?retryWrites=true&w=majority'`
+Ez mongodb+srv://FELHASZNALO:JELSZO@cluster....mongodb.net/budget_tracker?retryWrites=true&w=majority
+cseréld le arra amit az .env fájlban a BASE_URI ként szerepel.
+
+Utána ezt futtasd a terminálban `printenv MONGODB_URI`, ha kiírja az értéket, akkor sikerült beállítanom.
+
+Fontos: az export csak az adott terminál munkamenetében és annak gyermekfolyamataiban érvényes.
+
+Env fájl betöltése:
+`
+set -a
+source .env
+set +a
+`
+
+Indítsd el az alkalmazást
+Terminálba: `./mvnw spring-boot:run`
+
+http://localhost:8080/
+
+Ha Whitelabel Error Page jelenik meg az jó, mert még nincsen beállítva index.html oldal az src/main/resources/static/ -ben.
+
+http://localhost:8080/database-status
+
+Ez kell, hogy megjelenjen: MongoDB connection successful!
+
+Ez azt jelenti, hogy a teljes kapcsolat működik:
+1. A Spring Boot beolvassa a MONGODB_URI környezeti változót.
+2. A Spring Boot csatlakozik a MongoDB Atlas klaszterhez.
+3. A MongoTemplate elküldi a ping parancsot.
+4. A MongoDB sikeresen válaszol.
+
+# Domain modellek
+
+Most elkezdjük megtervezni, hogyan tároljuk az adatokat MongoDB-ben.
+
+Elsőként az User modellt készítjük el. Ez lesz a rendszer felhasználóinak adatait tároló osztály.
+
+A tervezett mezők:
+
+Mező	Java-típus	Jelentés
+id	String	MongoDB dokumentumazonosító
+email	String	E-mail-cím
+passwordHash	String	BCrypt-tel hash-elt jelszó
+role	String	Jogosultság
+preferredCurrency	String	Alapértelmezett pénznem
+theme	String	Light vagy dark mód
+
+MongoDB-ben nem táblákat és sorokat használunk, hanem collectionöket és dokumentumokat. Az User osztály például egy users collection dokumentumainak szerkezetét fogja meghatározni.
+
+1. lépés – Az User modell létrehozása
+Először hozzunk létre egy új package-et:
+
+hu.nagraggini.budget_tracker.model
+
+VS Code-ban:
+1. Nyisd meg a src/main/java mappát.
+2. Jobb klikk a hu.nagraggini.budget_tracker package-en.
+3. New Folder
+4. Név: model
+Ezután hozz létre benne egy Java osztályt User néven.
+
+Mielőtt kódolnánk, három fontos fogalom:
+- @Document: jelzi a Spring Data MongoDB-nek, hogy az osztály MongoDB-dokumentumot reprezentál.
+- @Id: megjelöli a dokumentum egyedi azonosítóját.
+- @Field: opcionálisan megadhatjuk vele, milyen néven szerepeljen egy mező a MongoDB-ben.
+
+**MongoDB Repository**
+
+Most elkészítjük azt az interfészt, amelyen keresztül majd adatbázis-műveleteket végzünk.
+
+Hozz létre egy új package-et:
+
+hu.nagraggini.budget_tracker.repository
+
+Majd benne egy UserRepository nevű interfészt.
+
+A MongoRepository többek között automatikusan biztosítja:
+Metódus	Feladat
+save()	Mentés vagy módosítás
+findAll()	Összes dokumentum lekérdezése
+findById()	Keresés azonosító alapján
+deleteById()	Törlés azonosító alapján
+existsById()	Létezés ellenőrzése
+
+Fontos: ezeket nem kell neked implementálnod. A Spring Data MongoDB automatikusan biztosítja a működésüket.
+
+
+**Service réteg létrehozása**
+
+Most jön egy fontos Spring Boot architekturális fogalom: a Service réteg.
+
+Eddig:
+- User – az adatmodellünk.
+- UserRepository – adatbázis-műveletek.
+  
+A Service réteg feladata az üzleti logika kezelése.
+
+Az alkalmazás rétegei
+
+Controller (HTTP kérések kezelése)
+     ↕
+Service (Üzleti logika)
+     ↕
+Repository (Adatbázis-műveletek)
+     ↕
+MongoDB Atlas (Adatok tárolása)
+
+1. Hozz létre egy új package-et -> Név: service
+Ebben hozz létre egy UserService nevű Java osztályt.
+
+1. Mire lesz szükségünk?   
+A Service-nek el kell érnie a UserRepository-t.
+
+Ehhez konstruktoros dependency injectiont (függőséginjektálást) használunk.
