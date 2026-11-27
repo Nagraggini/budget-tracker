@@ -186,3 +186,14 @@ Ebben hozz létre egy UserService nevű Java osztályt.
 A Service-nek el kell érnie a UserRepository-t.
 
 Ehhez konstruktoros dependency injectiont (függőséginjektálást) használunk.
+
+# Hosztolás render.com
+
+## Docker beállítása
+
+TODO! 
+
+render.com -> New -> Web Service 
+Válaszd ki projektet:
+Aztán Docker , Free csomag, Environment Variables részen importáld be az .env fájlt. 
+Majd Deploy web service
