@@ -220,5 +220,21 @@ spring.security.user.password=${APP_PASSWORD}
 spring.security.user.roles=USER
 
 Az env fájlba írd be a APP_USERNAME, APP_PASSWORD és az értéküket.
-A render.com-on nyisd meg a projektet, bal oldal Environment, majd a secret files részen töltsd be a .env fájlt. 
+A render.com-on nyisd meg a projektet, bal oldal Environment, majd az Environment Variables files részen töltsd be a .env fájlt. 
+
+A régieket töröld ki, hogy ne legyen duplázás. 
+
+Utána Redeploy-ra nyomj. 
+
+# Főoldal beállítása
+
+Eddig Whitelabel Error Page jelent mega  sikeres belépés után.
+
+Hozzuk létre ez a fájlt ide, a tarlamát a projektben láthatod:
+src/main/resources/templates/home.html
+
+Hozz létre egy HomeController.java fájlt a controller package-ben.
+
+Ezek után az alkalmazás elindításakor, nem a spring security fog megjelenni, hanem a home.html.
+
 
