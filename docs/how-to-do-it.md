@@ -197,3 +197,28 @@ render.com -> New -> Web Service
 Válaszd ki projektet:
 Aztán Docker , Free csomag, Environment Variables részen importáld be az .env fájlt. 
 Majd Deploy web service
+
+# Projekt helyi futtatása
+
+Létrehoztam egy run.sh fájlt.
+
+Utána egyszer kell ezt beírni a terminálba, hogy futtatható legyen: `chmod +x run.sh`
+
+Mostantól, így indítható a projekt, terminálba: `./run.sh`
+
+A script automatikusan betölti a .env változóit, majd elindítja a Spring Boot alkalmazást.
+
+Az alkalmazás itt érhetó el: http://localhost:8080/
+Felhasználónév: user
+Jelszó: A terminálban van kiírva.
+
+Ezt be lehet állítani fixre.
+
+application.properties-be:
+spring.security.user.name=${APP_USERNAME}
+spring.security.user.password=${APP_PASSWORD}
+spring.security.user.roles=USER
+
+Az env fájlba írd be a APP_USERNAME, APP_PASSWORD és az értéküket.
+A render.com-on nyisd meg a projektet, bal oldal Environment, majd a secret files részen töltsd be a .env fájlt. 
+
