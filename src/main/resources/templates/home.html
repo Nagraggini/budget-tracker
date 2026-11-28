@@ -3,10 +3,198 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Budget Tracker</title>
+
+        <title>Budget Tracker | Dashboard</title>
+
+        <!-- Google Fonts -->
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+        <!-- Saját CSS -->
+        <link rel="stylesheet" th:href="@{/css/style.css}" />
     </head>
+
     <body>
-        <h1>Üdvözöl a Budget Tracker!</h1>
-        <p>A Spring Boot alkalmazás sikeresen működik.</p>
+        <!-- MAIN CONTAINER -->
+        <main class="page-shell">
+            <!-- HEADER -->
+            <header class="section-heading">
+                <div>
+                    <span class="eyebrow">💜 Personal Finance Manager</span>
+
+                    <h2>Budget <span class="gradient-text">Tracker</span></h2>
+                </div>
+
+                <button type="button" class="btn-secondary" data-theme-toggle>
+                    ☀️ / 🌙 Téma
+                </button>
+            </header>
+
+            <!-- HERO SECTION -->
+            <section class="hero" data-reveal>
+                <div class="hero-content">
+                    <span class="eyebrow"> Üdvözöl a pénzügyi központod! </span>
+
+                    <h1>
+                        Kezeld okosabban
+                        <span class="gradient-text"> a pénzügyeidet. </span>
+                    </h1>
+
+                    <p>
+                        Kövesd nyomon a bevételeidet, kiadásaidat és pénzügyi
+                        céljaidat egyetlen helyen.
+                    </p>
+
+                    <button type="button">+ Új tranzakció</button>
+                </div>
+            </section>
+
+            <!-- FINANCIAL SUMMARY -->
+            <section>
+                <div class="section-heading">
+                    <h2>Pénzügyi áttekintés</h2>
+
+                    <span class="pill"> 2026. november </span>
+                </div>
+
+                <div class="grid stats-grid">
+                    <!-- INCOME -->
+                    <article class="stat-card" data-reveal>
+                        <span class="stat-label"> Összes bevétel </span>
+
+                        <strong class="stat-value income"> +320 000 Ft </strong>
+
+                        <p>↑ 12% az előző hónaphoz képest</p>
+                    </article>
+
+                    <!-- EXPENSE -->
+                    <article class="stat-card" data-reveal>
+                        <span class="stat-label"> Összes kiadás </span>
+
+                        <strong class="stat-value expense">
+                            -245 000 Ft
+                        </strong>
+
+                        <p>↑ 8% az előző hónaphoz képest</p>
+                    </article>
+
+                    <!-- BALANCE -->
+                    <article class="stat-card" data-reveal>
+                        <span class="stat-label"> Egyenleg </span>
+
+                        <strong class="stat-value balance"> 75 000 Ft </strong>
+
+                        <p>Bevételek mínusz kiadások</p>
+                    </article>
+
+                    <!-- TRANSACTIONS -->
+                    <article class="stat-card" data-reveal>
+                        <span class="stat-label"> Tranzakciók száma </span>
+
+                        <strong class="stat-value"> 12 </strong>
+
+                        <p>Ebben a hónapban</p>
+                    </article>
+                </div>
+            </section>
+
+            <!-- LOWER DASHBOARD -->
+            <section
+                class="grid"
+                style="
+                    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+                "
+            >
+                <!-- CATEGORY OVERVIEW -->
+                <article class="card" style="padding: 1.5rem" data-reveal>
+                    <h2>Kiadások kategóriánként</h2>
+
+                    <p>A havi kiadásaid megoszlása.</p>
+
+                    <div class="form-group">
+                        <div class="section-heading">
+                            <span>🍔 Élelmiszer</span>
+                            <strong>38%</strong>
+                        </div>
+
+                        <div class="pill">93 100 Ft</div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="section-heading">
+                            <span>🚗 Közlekedés</span>
+                            <strong>27%</strong>
+                        </div>
+
+                        <div class="pill">66 150 Ft</div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="section-heading">
+                            <span>🎮 Szórakozás</span>
+                            <strong>20%</strong>
+                        </div>
+
+                        <div class="pill">49 000 Ft</div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="section-heading">
+                            <span>📦 Egyéb</span>
+                            <strong>15%</strong>
+                        </div>
+
+                        <div class="pill">36 750 Ft</div>
+                    </div>
+                </article>
+
+                <!-- RECENT TRANSACTIONS -->
+                <article class="card" style="padding: 1.5rem" data-reveal>
+                    <h2>Legutóbbi tranzakciók</h2>
+
+                    <p>A legutóbbi pénzügyi eseményeid.</p>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Kategória</th>
+                                    <th>Dátum</th>
+                                    <th>Összeg</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                <tr>
+                                    <td>🍔 Élelmiszer</td>
+                                    <td>2026.11.28.</td>
+                                    <td class="expense">-12 500 Ft</td>
+                                </tr>
+
+                                <tr>
+                                    <td>⛽ Üzemanyag</td>
+                                    <td>2026.11.27.</td>
+                                    <td class="expense">-15 000 Ft</td>
+                                </tr>
+
+                                <tr>
+                                    <td>💼 Fizetés</td>
+                                    <td>2026.11.25.</td>
+                                    <td class="income">+320 000 Ft</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+            </section>
+
+            <!-- FOOTER -->
+            <footer class="text-center mt-2">
+                <p>© 2026 Budget Tracker - Nagraggini</p>
+            </footer>
+        </main>
+
+        <!-- Saját JavaScript -->
+        <script th:src="@{/js/script.js}"></script>
     </body>
 </html>
