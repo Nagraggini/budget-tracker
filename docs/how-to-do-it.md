@@ -191,7 +191,7 @@ Ehhez konstruktoros dependency injectiont (függőséginjektálást) használunk
 
 ## Docker beállítása
 
-TODO! 
+A projekt gyökérében található a Dockerfile.
 
 render.com -> New -> Web Service 
 Válaszd ki projektet:
