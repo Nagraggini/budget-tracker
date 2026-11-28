@@ -235,6 +235,10 @@ src/main/resources/templates/home.html
 
 Hozz létre egy HomeController.java fájlt a controller package-ben.
 
-Ezek után az alkalmazás elindításakor, nem a spring security fog megjelenni, hanem a home.html.
+Ezek után az alkalmazás elindításakor a spring security-es bejelentkezés után a home.html tölt majd be.
+
+## Főoldal stílusának beállítása
+
+/css/style.css és 	/js/script.js fájlok.
 
 
