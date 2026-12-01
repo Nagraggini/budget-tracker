@@ -245,6 +245,21 @@ Ezek után az alkalmazás elindításakor a spring security-es bejelentkezés ut
 
 /css/style.css és 	/js/script.js fájlok.
 
+# Workflow beállítása
+
+Ide hozd létre a fájlt:
+.github/workflows/ci.yml
+
+Mit csinál ez a workflow?
+
+Push és Pull Request eseményekre fut: Automatikusan elindul kódmódosításkor és PR-eknél.
+
+Java 21 és Maven cache: Beállítja az Eclipse Temurin 21-et, és gyorsítótárazza a letöltött Maven függőségeket (cache: maven).
+
+Tesztek és csomagolás: A ./mvnw -B -ntp verify lefuttatja a unit/integrációs teszteket és ellenőrzi a csomagolást (a -B batch módot, a -ntp pedig tisztább logokat ad CI környezetben).
+
+Docker build ellenőrzés: A sikeres Maven futás után kipróbálja, hogy a Dockerfile hiba nélkül lefordul-e.
+
 # BCrypt jelszótitkosítás
 
 Mielőtt elkészítjük a regisztrációt, gondoskodnunk kell a jelszavak biztonságos tárolásáról.
@@ -262,6 +277,60 @@ Erre használjuk a BCrypt algoritmust.
 A BCrypt egyirányú hash-elést használ. Bejelentkezéskor nem visszafejtjük a jelszót, hanem ellenőrizzük, hogy a megadott jelszó megfelel-e az eltárolt hashnek.
 
 A config package-be hozz létre egy osztályt: SecurityConfig.java
+
+Tartalma:
+```java
+
+package hu.nagraggini.budget_tracker.config;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+
+// Konfigurációs osztályt jelöl.
+@Configuration
+public class SecurityConfig {
+
+        // A Spring számára létrehoz egy kezelendő objektumot.
+        @Bean
+        // PasswordEncoder: egy interfész, amely meghatározza a jelszókezelés
+        // műveleteit.
+        public PasswordEncoder passwordEncoder() {
+                // BCryptPasswordEncoder: ennek egy konkrét megvalósítása.
+                return new BCryptPasswordEncoder();
+                // A Spring ezután automatikusan be tudja injektálni a PasswordEncoder
+                // objektumot a UserService osztályba.
+        }
+
+        @Bean
+        public SecurityFilterChain securityFilterChain(HttpSecurity http)
+                        throws Exception {
+
+                http.authorizeHttpRequests(auth -> auth
+                                .requestMatchers(
+                                                "/api/auth/register",
+                                                "/css/**",
+                                                "/js/**",
+                                                "/login")
+                                // A megadott útvonalakat bejelentkezés nélkül is el lehet érni. A
+                                // regisztrációhoz ez szükséges.
+                                .permitAll()
+                                // Minden más végpont csak hitelesített felhasználó számára érhető el.
+                                .anyRequest().authenticated())
+                                // formLogin: Bekapcsolja a Spring Security alapértelmezett bejelentkezési
+                                // oldalát. Később
+                                // ezt saját Thymeleaf login oldallal váltjuk le.
+                                .formLogin(Customizer.withDefaults());
+
+                return http.build();
+        }
+
+}
+```
 
 1. Kössük be a PasswordEncoder-t a UserService-be!
    
@@ -374,4 +443,351 @@ Regisztráció és BCrypt hash-elés
 ⬇️                
 MongoDB     
 Felhasználó mentése     
+
+## AuthController
+
+Elkészítjük az első REST Controllerünket. Ez lesz a Budget Tracker regisztrációs végpontja.
+
+Most létrehozzuk az első REST végpontunkat:
+POST /api/auth/register
+
+A működése:
+1. Fogadja a frontend JSON-kérését.
+2. A RegisterRequest DTO-ba alakítja.
+3. Ellenőrzi a validációs szabályokat.
+4. Meghívja a UserService.registerUser() metódust.
+5. A felhasználót elmenti MongoDB-be.
+6. JSON-választ küld vissza.
+
+AuthController.java fájlt hozd létre a controller package-ben. 
+
+Hogyan épül fel az URL?
+
+A két mapping összeadódik:
+@RequestMapping("/api/auth")
+@PostMapping("/register")
+
+Eredmény:
+POST http://localhost:8080/api/auth/register
+
+A ResponseEntity segítségével mi határozhatjuk meg a HTTP-válasz státuszkódját és tartalmát.
+A 201 Created azt jelenti, hogy a regisztráció sikeres volt, és létrejött egy új felhasználó.
+
+Később a sima szöveges válasz helyett saját JSON-válasz DTO-t is készítünk.
+
+Mi történik ennél a sornál?
+
+`@Valid @RequestBody RegisterRequest request`
+
+@Valid – elindítja a validációt, vagyis ellenőrzi a DTO-ban megadott szabályokat.
+@RequestBody – a HTTP-kérés törzsében (body) érkező JSON-adatot Java objektummá alakítja.
+RegisterRequest – a változó típusa, vagyis milyen osztályú objektumot várunk.
+request – a változó neve, amelyen keresztül elérjük a kapott adatokat
+
+Egy fontos összefüggés
+
+Ha a frontend ezt a JSON-t küldi:
+```json
+{
+  "email": "teszt@example.com",
+  "password": "StrongPassword123"
+}
+```
+
+A Spring automatikusan létrehoz egy RegisterRequest objektumot, és beállítja a két mező értékét.
+
+Ezután a @Valid ellenőrzi például, hogy:
+- az email megfelelő formátumú-e;
+- a jelszó legalább 8 karakteres-e;
+- egyik mező sem üres-e.
+
+Mielőtt tesztelnénk a regisztrációt, érdemes egy dolgot javítani: jelenleg az AuthController csak sikeres regisztráció esetén ad választ. A hibákat – például a már regisztrált e-mail-címet vagy a hibás adatokat – kulturált JSON-válaszként kell visszaküldenünk.
+
+Fontos backend-fejlesztési lépés következik: hibakezelés a REST API-ban.
+
+Jelenleg az AuthController sikeres regisztráció esetén 201 Created választ ad. De mi történik, ha:
+- már regisztrált e-mail-címet adnak meg;
+- hibás e-mail-címet küldenek;
+- a jelszó rövidebb 8 karakternél?
+
+Ezekre nem szeretnénk hosszú Java stack trace-t vagy általános szerverhibát visszaküldeni. Helyette értelmes JSON-válaszokat készítünk.
+
+1. Készítsünk egy ErrorResponse DTO-t
+
+A meglévő dto package-be hozz létre egy új osztályt:
+ErrorResponse.java
+
+A DTO-ba két adatot teszünk:
+- status: HTTP-státuszkód (például 400 vagy 409).
+- message: a hiba érthető leírása.
+
+2. Készítsünk központi hibakezelőt
+
+Hozz létre egy új package-et: exception
+
+Ebben hozz létre egy osztályt:
+GlobalExceptionHandler.java
+
+3. Mit csinál a @RestControllerAdvice?
+
+Ez egy nagyon hasznos Spring annotáció.
+
+Azt teszi lehetővé, hogy a Controller osztályoktól elkülönítve, központilag kezeljük a REST API hibáit.
+
+Például:
+Helyzet	HTTP státuszkód
+Sikeres regisztráció	201 Created
+Hibás e-mail vagy jelszó	400 Bad Request
+Már létező e-mail-cím	409 Conflict
+
+Egy hibás e-mail esetén például ilyen JSON-választ kaphat a frontend:
+
+```json
+{
+  "status": 400,
+  "message": "Érvényes e-mail-címet adj meg!"
+}
+```
+
+Különösen fontos, hogy a @RestControllerAdvice segítségével a hibakezelést nem kell minden Controllerben újra és újra megírnunk.
+
+## Projekt felépítése
+
+```bash
+hu.nagraggini.budget_tracker
+│
+├── config
+│   └── SecurityConfig.java
+│
+├── controller
+│   └── AuthController.java
+│
+├── dto
+│   ├── RegisterRequest.java
+│   └── ErrorResponse.java
+│
+├── exception
+│   └── GlobalExceptionHandler.java
+│
+├── model
+│   └── User.java
+│
+├── repository
+│   └── UserRepository.java
+│
+└── service
+    └── UserService.java
+```
+
+## Egy fontos ellenőrzés a SecurityConfigban
+
+Mivel Spring Securityt használunk, a REST API végpontjainkat is megfelelően kell konfigurálnunk.
+
+A regisztrációs végpontnak bejelentkezés nélkül is elérhetőnek kell lennie.
+
+Kiegészítjük a SecurityConfig osztályt a securityFilterChain metódussal.
+
+Ezt az importot is add hozzá az osztályhoz:
+`import org.springframework.security.config.Customizer;`
+
+### SecurityFilterChain
+
+A metódus határozza meg, hogyan kezelje a Spring Security a beérkező HTTP-kéréseket.
+
+.requestMatchers("/api/auth/register", "/css/**", "/js/**", "/login")
+
+Kiválasztja azokat az útvonalakat, amelyekre a következő szabály vonatkozik: a regisztrációs API-végpont, a statikus CSS/JS fájlok (hogy a bejelentkezési oldal formázása és scriptjei belépés előtt is betöltődjenek), valamint a /login útvonal
+
+permitAll()
+
+A megadott útvonalakat bejelentkezés nélkül is el lehet érni. A regisztrációhoz ez szükséges.
+
+anyRequest().authenticated()
+
+Minden más végpont csak hitelesített felhasználó számára érhető el.
+
+formLogin()
+
+Bekapcsolja a Spring Security alapértelmezett bejelentkezési oldalát. Később ezt saját Thymeleaf login oldallal váltjuk le.
+
+**Fontos: CSRF**
+
+A CSRF-védelmet szándékosan nem kapcsoltuk ki. Ezért a regisztrációs POST-kéréshez is CSRF-token szükséges. Amikor a JavaScriptes frontendhez érünk, beállítjuk a token továbbítását a fetch() kérésekben.
+
+Most ellenőrizzük le a működést.
+Terminálba: `./run.sh`
+
+Ellenőrizd, hogy nincs-e piros hibaüzenet a terminálban. ctrl+c-vel tudod leállítani a localhost-ot.
+
+# Végpontok ellenőrzése Postmannel
+
+Innen tudod letölteni: https://www.postman.com/downloads/
+
+A postman-linux-x64.tar.gz egy tömörített archívum, amely a Linuxra szánt Postman asztali alkalmazást tartalmazza. A kicsomagolása és futtatása terminálból néhány lépésben elvégezhető.
+
+Lépések terminálban
+Lépj be abba a mappába, ahová letöltötted a fájlt (általában a ~/Downloads vagy ~/Letöltések mappa):
+
+`cd ~/Downloads`
+
+Csomagold ki a fájlt a /opt könyvtárba (így rendszerszinten, rendezetten fog elhelyezkedni; ehhez sudo jogosultság kell):
+
+`sudo tar -xzf postman-linux-x64.tar.gz -C /opt`
+Ez létrehozza a /opt/Postman könyvtárat.
+
+Hozz létre egy szimbolikus linket a /usr/local/bin mappába, hogy bárhonnan a terminálból egyszerűen postman néven indíthasd:
+
+`sudo ln -sf /opt/Postman/Postman /usr/local/bin/postman`
+
+Indítsd el a Postmant:
+`postman`
+
+Alkalmazásmenü ikon létrehozása (opcionális)
+Ha azt szeretnéd, hogy az alkalmazásmenüből (például Cinnamon / Mint menüjéből) is indítható legyen, hozz létre egy .desktop fájlt:
+
+```bash
+cat << 'EOF' > ~/.local/share/applications/postman.desktop
+[Desktop Entry]
+Encoding=UTF-8
+Name=Postman
+Exec=/opt/Postman/Postman %U
+Icon=/opt/Postman/app/resources/app/assets/icon.png
+Terminal=false
+Type=Application
+Categories=Development;
+EOF
+```
+
+## Postman felülete
+
+A legfontosabb részek:
+Elem	Feladat
+HTTP Method	GET, POST, PUT, DELETE
+URL	API végpont címe
+Params	Query paraméterek
+Headers	HTTP fejlécek
+Body	Kérés törzse, például JSON
+Send	Kérés elküldése
+Response	Backend válasza
+
+Első Postman-feladatunk
+Miután telepítetted, hozz létre egy új HTTP-kérést:
+- Method: POST (Felül a keresés részhez írd be.)
+- URL: http://localhost:8080/api/auth/register
+A Body fülön válaszd a raw lehetőséget, majd a formátumnál a JSON-t.
+
+Ezt a tesztadatot fogjuk használni:
+```json
+{
+  "email": "postman-test@example.com",
+  "password": "StrongPassword123"
+}
+```
+
+A Headers fülön a Postman automatikusan beállítja a JSON Content-Type fejlécet, ha a Body formátumaként JSON-t választasz.
+
+Egyelőre még ne nyomd meg a Send gombot!
+
+A jelenlegi Spring Security konfigurációnkban aktív a CSRF-védelem, ezért előbb be kell állítanunk, hogyan küldjük el a CSRF-tokent Postmanből.
+
+# Kérés létrehozása CSRF tokennel
+
+1. Készítsünk egy CSRF-token végpontot
+
+A Postmannek szüksége lesz egy CSRF-tokenre, amit a Spring Security ellenőrizni fog.
+
+Az AuthController.java fájlban a meglévő regisztrációs metódus mellé ideiglenesen vegyünk fel egy GET végpontot.
+
+Először az importokhoz add hozzá:
+```java
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.web.bind.annotation.GetMapping;
+```
+
+Majd az AuthController osztályon belül:
+```java
+@GetMapping("/csrf")
+public CsrfToken csrf(CsrfToken token) {
+    return token;
+}
+```
+
+Ez egy JSON-válaszban visszaadja a CSRF-token adatait.
+
+A SecurityConfig.java fájlban pedig a publikus útvonalakhoz add hozzá: `"/api/auth/csrf",`
+
+Így a konfiguráció releváns része:
+.requestMatchers(
+    "/api/auth/register",
+    "/api/auth/csrf",
+    "/css/**",
+    "/js/**",
+    "/login"
+).permitAll()
+
+2. Indítsd újra az alkalmazást, terminálba: `./run.sh`
+
+3. Kérjünk CSRF-tokent Postmanből
+   
+Hozz létre egy új kérést:
+Beállítás	Érték
+Method	GET
+URL	http://localhost:8080/api/auth/csrf
+
+Kattints a Send gombra.
+
+Siker esetén egy ehhez hasonló JSON-választ kell kapnod:
+{
+  "headerName": "X-CSRF-TOKEN",
+  "parameterName": "_csrf",
+  "token": "..."
+}
+
+
+A Postmannek a GET-kérés során kapott JSESSIONID sütit is meg kell őriznie. Ezt automatikusan kezeli a cookie jar, ha ugyanazt a localhost címet használod.
+
+A Spring Security létrehozta a CSRF-tokent, és JSON formátumban visszaadta.
+
+Nézzük meg, mit jelentenek az adatok:
+
+Mező	Jelentése
+headerName	Ezt a HTTP fejlécnevet kell használnunk a POST-kérésnél.
+parameterName	A CSRF-paraméter neve.
+token	Maga a biztonsági token.
+
+Következő lépés: regisztráció Postmannel
+
+Most hozz létre egy új kérést Postmanben.
+
+1. Kérés beállításai
+- Method: POST
+- URL: http://localhost:8080/api/auth/register
+  
+1. Headers fül
+
+Adj hozzá egy fejlécet:
+Key	Value
+X-CSRF-TOKEN	Az előző válaszban kapott token
+
+3. Body fül
+
+Válaszd a raw → JSON lehetőséget, és add meg:
+```json
+{
+    "email": "postman-test@example.com",
+    "password": "StrongPassword123"
+}
+```
+A GET és POST kérések között ugyanazt a Postman cookie-t (JSESSIONID) kell megtartani. Ne töröld a cookie-kat, és ugyanazt a localhost:8080 címet használd.
+
+Ezután kattints a Send gombra.
+
+Ilyen válasz üzenetet várunk:
+```json
+{
+    "message": "Sikeres regisztráció!"
+}
+```
+
+És a kérés típusa 201 Created.
 

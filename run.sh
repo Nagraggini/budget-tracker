@@ -7,3 +7,5 @@ set +a
 ./mvnw spring-boot:run
 
 # ./run.sh
+# http://localhost:8080/login
+# Online: https://budget-tracker-4w5m.onrender.com/login

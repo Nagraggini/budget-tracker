@@ -10,3 +10,11 @@ You can follow your expenses and incomes.
 - REST API + JSON communication
 - Spring Security
 - Frontend: Thymeleaf + JavaScript
+
+# How to run on local
+
+On Linux write this in terminal:
+`./run.sh`
+
+Open this in your browser: 
+http://localhost:8080/login
