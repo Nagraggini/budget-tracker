@@ -1095,7 +1095,7 @@ Megadjuk, hová irányítsa vissza a rendszer a felhasználót, ha a bejelentkez
 .permitAll()
 Engedélyezi, hogy a fenti bejelentkezési és hibaoldalakat mindenki (tehát a még nem bejelentkezett látogatók is) elérje. Enélkül végtelen átirányítási ciklusba kerülne a böngésző.
 
-# Hozzuk létre a Login oldalt kiszolgáló controllert
+## Hozzuk létre a Login oldalt kiszolgáló controllert
 
 A controller package-en belül hozz létre egy új Java osztályt:
 
@@ -1124,3 +1124,167 @@ Miért @Controller, és nem @RestController?
 - A @Controller visszatérési String értékét a Spring nézetfeloldója sablonnévként értelmezi (pl. "login" esetén a src/main/resources/templates/login.html Thymeleaf nézetet rendereli ki).
 
 - A @RestController (amely magában foglalja a @ResponseBody-t) a visszatérési értéket közvetlenül a HTTP válasz törzsébe írja (API-knál jellemzően JSON-ként, String esetén nyers szövegként), és nem keres hozzá Thymeleaf sablont.
+
+# Egyedi regisztrációs felület beállítása
+
+A login oldal már működik, most elkészítjük a párját. A cél, hogy a felhasználó a böngészőből is tudjon regisztrálni, ne csak Postmanből.
+
+A folyamat:
+
+1. Felhasználó megnyitja a /register oldalt.
+2. Kitölti az email címet és a jelszót.
+3. A Thymeleaf űrlap elküldi az adatokat a backendnek.
+4. Az AuthController meghívja a UserService regisztrációs metódusát.
+5. A jelszó BCrypt kódolással kerül a MongoDB-be.
+6. Sikeres regisztráció után a login oldalra irányítjuk.
+
+## Hozzuk létre a Register oldalt kiszolgáló controllert
+
+AuthPageController osztály bővítése bővítése.
+
+Nyisd meg az AuthPageController.java fájlt.
+
+Add hozzá ezt a metódust:
+```java
+@GetMapping("/register")
+public String register() {
+    return "register";
+}
+```
+
+A @GetMapping("/register") kezeli a regisztrációs oldal GET kérését.
+
+A return "register"; a templates/register.html fájlt tölti be.
+
+Engedélyeznünk kell a "/register" oldal hozzáférését a nem bejelentkezett felhasználónak.
+
+A SecurityConfig osztályban, ezt ki kell egészíteni:
+```java
+.requestMatchers(
+    "/api/auth/register",
+    "/api/auth/csrf",
+    "/css/**",
+    "/js/**",
+    "/login")
+```
+
+Ezzel: ",/register"
+
+Utána így fog kinézni: 
+
+```java
+.requestMatchers(
+    "/api/auth/register",
+    "/api/auth/csrf",
+    "/css/**",
+    "/js/**",
+    "/login",
+    "/register")
+```
+
+Miért fontos ez?
+
+- /register: a regisztrációs HTML-oldal megjelenítése.
+- /api/auth/register: a regisztrációs adatok feldolgozása a backendben.
+- Mindkettőnek elérhetőnek kell lennie bejelentkezés nélkül.
+
+## Regisztrációs HTML-oldal
+
+Hozd létre ezt a fájlt:
+
+src/main/resources/templates/register.html
+
+name="email"
+A backend ezen a néven fogja megkapni az email címet.
+
+minlength="8"
+A böngésző már az elküldés előtt ellenőrzi a minimális jelszóhosszt. A szerveroldali validációt ettől függetlenül megtartjuk.
+
+CSRF token
+Ugyanúgy, mint a login oldalon, a Spring Security CSRF-védelmét itt sem kapcsoljuk ki.
+
+### Hogyan kapja meg a Controller a HTML-ben megadott adatokat?
+
+A register.html oldalon a th:action="@{/register}" segít, hogya  form elküldje a /register végpontra az adatokat. 
+
+method="post": POST kérést küld.
+
+name="..." : Ezen azonosító alapján hivatkozunk a Controllerben az adott mezőre. 
+
+A lényeg: a HTML name attribútuma és a Controller @RequestParam paramétere összekapcsolódik.
+
+HTML	                 | Controller
+name="email"	         | @RequestParam String email
+name="password" 	     | @RequestParam String password
+name="confirmPassword"	 | @RequestParam String confirmPassword
+
+A Spring automatikusan elvégzi az összerendelést. Nem kell neked külön lekérned a HTML-ből az adatokat!
+
+@PostMapping("/register"): fogadja a POST kérést.
+
+@RequestParam: átveszi a HTML-ből érkező értéket.
+
+Model model: segítségével adatot, például hibaüzenetet adhatsz át a Thymeleaf oldalnak.
+Ez az import szükséges a használatához:
+`import org.springframework.ui.Model;`
+
+String: a visszatérési érték megadja, melyik oldalt jelenítse meg a Spring MVC.
+
+Ha a két jelszó nem egyezik, akkor visszadunk a felhasználónak egy hibaüezenetet az errorMessage-n keresztül, így:
+```java
+if (!password.equals(confirmPassword)) {
+    model.addAttribute("errorMessage", "A két jelszó nem egyezik!");
+    //Maradunk a "/register" oldalon.
+    return "register";
+}
+```
+
+A regisztrációs oldalon, így néz ki az errorMessage div:
+```html
+<div th:if="${errorMessage}" th:text="${errorMessage}"></div>
+```
+
+Adatok átadása a Controller és a Thymeleaf között
+
+A felhasználótól érkező adatokat a @RequestParam segítségével kapjuk meg a Controllerben.
+
+Visszafelé, a Controller által visszaadott Thymeleaf nézet számára a Model model segítségével tudunk adatokat átadni. Ezek az adatok a HTML-ben Thymeleaf-kifejezésekkel érhetők el, például ${errorMessage} formában.
+
+Röviden:
+
+@RequestParam: adat érkezik a böngészőből a Controllerbe.
+
+Model: adatot adunk át a Controllerből a nézetnek.
+
+Így néz ki az adatáramlás:
+
+register.html
+A felhasználó kitölti az űrlapot
+    ⬇️ 
+POST /register
+    ⬇️ 
+AuthPageController
+@RequestParam átveszi az adatokat
+    ⬇️ 
+UserService
+Ellenőrzés, jelszó hash-elése, mentés
+    ⬇️ 
+UserRepository
+Mentés MongoDB-be
+
+#### UserService injektálása
+
+A Controllernek szüksége van a UserService példányára, hogy el tudja menteni az új felhasználót.
+
+Ezt konstruktoros dependency injectionnel oldjuk meg.
+
+Például:
+```java
+private final UserService userService;
+
+public AuthPageController(UserService userService) {
+    this.userService = userService;
+}
+```
+
+Itt a final azt jelenti, hogy a mező értékét a konstruktorban kell beállítani, és utána már nem módosítható.

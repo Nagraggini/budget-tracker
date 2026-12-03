@@ -33,7 +33,8 @@ public class SecurityConfig {
                                                 "/api/auth/csrf",
                                                 "/css/**",
                                                 "/js/**",
-                                                "/login")
+                                                "/login",
+                                                "/register")
                                 // A megadott útvonalakat bejelentkezés nélkül is el lehet érni. A
                                 // regisztrációhoz ez szükséges.
                                 .permitAll()
