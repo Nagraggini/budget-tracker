@@ -1047,3 +1047,80 @@ Ez azt jelenti, hogy a Spring Security már a saját CustomUserDetailsService os
 Sikeres bejelentkezés után ide jutunk:
 http://localhost:8080/?continue
 
+# Egyedi bejelentkezési felület beállítása
+
+1. Beállítjuk a saját /login oldalt.
+2. Engedélyezzük a Thymeleaf login sablon megjelenítését.
+3. Beállítjuk a sikeres és sikertelen bejelentkezés kezelését.
+4. Létrehozzuk a templates/login.html fájlt Tailwind CSS-sel.
+
+Most azt állítjuk be, hogy a Spring Security ne a saját automatikusan generált bejelentkezési oldalát mutassa, hanem a mi Thymeleaf sablonunkat.
+
+1. A SecurityConfig módosítása
+A régi securityFilterChain() metódus:
+```java
+ // Bekapcsolja a klasszikus bejelentkezési űrlapos (session-alapú) hitelesítést.
+    .formLogin(form -> form
+    .usernameParameter("email")
+    .permitAll());
+```
+
+Új:
+```java
+.formLogin(form -> form
+        .loginPage("/login")
+        .loginProcessingUrl("/login")
+        .usernameParameter("email")
+        .failureUrl("/login?error")
+        .permitAll());
+```
+
+Az egyes sorok jelentése és szerepe:
+
+.formLogin(form -> ...)
+Bekapcsolja és testre szabja az űrlapalapú hitelesítést a Spring Securityben (a beépített alapértelmezett bejelentkező oldal helyett).
+
+.loginPage("/login")
+Megadja azt a GET végpontot (URL-t), ahol a saját, egyedi bejelentkező oldalunk (HTML űrlap) található. Ha egy nem bejelentkezett felhasználó védett oldalra téved, a rendszer ide irányítja át.
+
+.loginProcessingUrl("/login")
+Ez az a POST végpont, ahová a bejelentkező űrlap beküldi az adatokat (<form action="/login" method="post">). Ezt az URL-t nem nekünk kell leprogramoznod a Controllerben – a Spring Security belső szűrője elkapja a kérést, és elvégzi az ellenőrzést.
+
+.usernameParameter("email")
+Alapértelmezés szerint a Spring a username nevű input mezőt keresi az űrlapban. Ezzel átállítjuk, hogy ehelyett az email nevű mező (<input name="email">) értékét tekintse felhasználónévnek. (A jelszó mező marad az alapértelmezett password, mivel az nincs felülírva).
+
+.failureUrl("/login?error")
+Megadjuk, hová irányítsa vissza a rendszer a felhasználót, ha a bejelentkezés sikertelen (pl. rossz e-mail cím vagy jelszó). Az ?error paraméter alapján a frontend oldalon megjeleníthetsz egy hibaüzenetet.
+
+.permitAll()
+Engedélyezi, hogy a fenti bejelentkezési és hibaoldalakat mindenki (tehát a még nem bejelentkezett látogatók is) elérje. Enélkül végtelen átirányítási ciklusba kerülne a böngésző.
+
+# Hozzuk létre a Login oldalt kiszolgáló controllert
+
+A controller package-en belül hozz létre egy új Java osztályt:
+
+AuthPageController.java
+
+Tartalma:
+```java
+
+package hu.nagraggini.budget_tracker.controller;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+
+@Controller
+public class AuthPageController {
+
+    @GetMapping("/login")
+    public String login() {
+        return "login";
+    }
+}
+```
+
+Miért @Controller, és nem @RestController?
+
+- A @Controller visszatérési String értékét a Spring nézetfeloldója sablonnévként értelmezi (pl. "login" esetén a src/main/resources/templates/login.html Thymeleaf nézetet rendereli ki).
+
+- A @RestController (amely magában foglalja a @ResponseBody-t) a visszatérési értéket közvetlenül a HTTP válasz törzsébe írja (API-knál jellemzően JSON-ként, String esetén nyers szövegként), és nem keres hozzá Thymeleaf sablont.

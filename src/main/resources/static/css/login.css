@@ -1,0 +1,44 @@
+@property --border-angle {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+}
+
+/* A bejelentkezési kártya animált kerete */
+.animated-border-card {
+    position: relative;
+    isolation: isolate;
+    padding: 1.5px;
+    border-radius: 17px;
+
+    background: conic-gradient(
+        from var(--border-angle),
+        #4338ca,
+        #a855f7,
+        #06b6d4,
+        #8b5cf6,
+        #4338ca
+    );
+
+    animation: borderRotate 6s linear infinite;
+}
+
+/* A kártya belső része */
+.animated-border-card-inner {
+    background: #0f172a;
+    border-radius: 15.5px;
+}
+
+/* Körbefutó színátmenet */
+@keyframes borderRotate {
+    to {
+        --border-angle: 360deg;
+    }
+}
+
+/* Animáció csökkentése, ha a felhasználó ezt kéri */
+@media (prefers-reduced-motion: reduce) {
+    .animated-border-card {
+        animation: none;
+    }
+}

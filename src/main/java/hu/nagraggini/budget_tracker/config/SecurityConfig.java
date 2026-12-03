@@ -40,9 +40,11 @@ public class SecurityConfig {
                                 // Minden más végpont csak hitelesített felhasználó számára érhető el.
                                 .anyRequest().authenticated())
 
-                                // Bekapcsolja a klasszikus bejelentkezési űrlapos (session-alapú) hitelesítést.
                                 .formLogin(form -> form
+                                                .loginPage("/login")
+                                                .loginProcessingUrl("/login")
                                                 .usernameParameter("email")
+                                                .failureUrl("/login?error")
                                                 .permitAll());
 
                 return http.build();
