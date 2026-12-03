@@ -43,8 +43,6 @@ public class UserService {
         // Mindent kisbetűre állítunk.
         String normalizedEmail = email.trim().toLowerCase();
 
-        try {
-            
         // Ellenőrizzük, hogy létezik-e már az e-mail-cím
         if (userRepository.findByEmail(normalizedEmail).isPresent()) {
             throw new IllegalArgumentException(
@@ -64,5 +62,4 @@ public class UserService {
         // Mentés MongoDB-be.
         return userRepository.save(user);
     }
-
 }
