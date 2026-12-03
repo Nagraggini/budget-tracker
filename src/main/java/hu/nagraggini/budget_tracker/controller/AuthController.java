@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import hu.nagraggini.budget_tracker.dto.RegisterRequest;
-import hu.nagraggini.budget_tracker.model.User;
 import hu.nagraggini.budget_tracker.service.UserService;
 import jakarta.validation.Valid;
 
@@ -34,7 +33,7 @@ public class AuthController {
             // objektummá alakítja.
             @Valid @RequestBody RegisterRequest request) {
 
-        User user = userService.registerUser(
+        userService.registerUser(
                 request.getEmail(),
                 request.getPassword());
 

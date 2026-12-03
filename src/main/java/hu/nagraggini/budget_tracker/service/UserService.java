@@ -51,7 +51,6 @@ public class UserService {
 
         // Jelszó hash-elése BCrypt segítségével.
         String passwordHash = passwordEncoder.encode(rawPassword);
-
         // Felhasználó létrehozása.
         User user = new User(
                 normalizedEmail,

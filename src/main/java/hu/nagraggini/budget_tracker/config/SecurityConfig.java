@@ -3,13 +3,11 @@ package hu.nagraggini.budget_tracker.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 
-// Konfigurációs osztályt jelöl.
 @Configuration
 public class SecurityConfig {
 
@@ -18,13 +16,14 @@ public class SecurityConfig {
         // PasswordEncoder: egy interfész, amely meghatározza a jelszókezelés
         // műveleteit.
         public PasswordEncoder passwordEncoder() {
-                // BCryptPasswordEncoder: ennek egy konkrét megvalósítása.
                 return new BCryptPasswordEncoder();
                 // A Spring ezután automatikusan be tudja injektálni a PasswordEncoder
                 // objektumot a UserService osztályba.
         }
 
         @Bean
+        // A Spring Security szűrőkön (filtereken) keresztül engedi át a beérkező HTTP
+        // kéréseket. Ez a metódus rakja össze ezt a szűrőláncot.
         public SecurityFilterChain securityFilterChain(HttpSecurity http)
                         throws Exception {
 
@@ -40,12 +39,12 @@ public class SecurityConfig {
                                 .permitAll()
                                 // Minden más végpont csak hitelesített felhasználó számára érhető el.
                                 .anyRequest().authenticated())
-                                // formLogin: Bekapcsolja a Spring Security alapértelmezett bejelentkezési
-                                // oldalát. Később
-                                // ezt saját Thymeleaf login oldallal váltjuk le.
-                                .formLogin(Customizer.withDefaults());
+
+                                // Bekapcsolja a klasszikus bejelentkezési űrlapos (session-alapú) hitelesítést.
+                                .formLogin(form -> form
+                                                .usernameParameter("email")
+                                                .permitAll());
 
                 return http.build();
         }
-
 }

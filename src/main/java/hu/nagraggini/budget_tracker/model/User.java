@@ -1,6 +1,7 @@
 package hu.nagraggini.budget_tracker.model;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 // MongoDB-ben a dokumentumokat a users nevű collectionben tároljuk.
@@ -10,6 +11,7 @@ public class User {
     @Id // Egyedi azonosító.
     private String id;
 
+    @Indexed(unique = true) // Az email egyediségének biztosítása.
     private String email;
     // BCryptet-el fogjuk hash-elni.
     private String passwordHash;
@@ -40,7 +42,7 @@ public class User {
     }
 
     public String getEmail() {
-        return email;
+        return email.trim().toLowerCase();
     }
 
     public void setEmail(String email) {

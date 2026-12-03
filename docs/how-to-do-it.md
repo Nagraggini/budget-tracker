@@ -245,7 +245,7 @@ Ezek után az alkalmazás elindításakor a spring security-es bejelentkezés ut
 
 /css/style.css és 	/js/script.js fájlok.
 
-# Workflow beállítása
+# Workflow beállítása (GitHub Actions)
 
 Ide hozd létre a fájlt:
 .github/workflows/ci.yml
@@ -259,6 +259,9 @@ Java 21 és Maven cache: Beállítja az Eclipse Temurin 21-et, és gyorsítótá
 Tesztek és csomagolás: A ./mvnw -B -ntp verify lefuttatja a unit/integrációs teszteket és ellenőrzi a csomagolást (a -B batch módot, a -ntp pedig tisztább logokat ad CI környezetben).
 
 Docker build ellenőrzés: A sikeres Maven futás után kipróbálja, hogy a Dockerfile hiba nélkül lefordul-e.
+
+A felhasználónevet és a jelszót hozd létre a github projekt beállításain belül secretként (Settings -> Secret and variables -> Actions -> New repository secret).
+A változók nevét a .env fájlban találod. 
 
 # BCrypt jelszótitkosítás
 
@@ -384,7 +387,7 @@ Az újat magában  a fájlban láthatod.
    
 Amikor meghívjuk ezt:
 userService.registerUser(
-    "teszt@example.com",
+    "teszt2@example.com",
     "TitkosJelszo123"
 );
 
@@ -619,7 +622,9 @@ Terminálba: `./run.sh`
 
 Ellenőrizd, hogy nincs-e piros hibaüzenet a terminálban. ctrl+c-vel tudod leállítani a localhost-ot.
 
-# Végpontok ellenőrzése Postmannel
+# Regisztráció létrehozása
+
+## Végpontok ellenőrzése Postmannel
 
 Innen tudod letölteni: https://www.postman.com/downloads/
 
@@ -658,7 +663,7 @@ Categories=Development;
 EOF
 ```
 
-## Postman felülete
+### Postman felülete
 
 A legfontosabb részek:
 Elem	Feladat
@@ -690,7 +695,7 @@ Egyelőre még ne nyomd meg a Send gombot!
 
 A jelenlegi Spring Security konfigurációnkban aktív a CSRF-védelem, ezért előbb be kell állítanunk, hogyan küldjük el a CSRF-tokent Postmanből.
 
-# Kérés létrehozása CSRF tokennel
+## Kérés létrehozása CSRF tokennel
 
 1. Készítsünk egy CSRF-token végpontot
 
@@ -790,4 +795,255 @@ Ilyen válasz üzenetet várunk:
 ```
 
 És a kérés típusa 201 Created.
+
+A regisztráció működési folyamata:
+
+Frontend
+Regisztrációs űrlap
+    ⬇️ 
+AuthController
+POST /api/auth/register
+    ⬇️ 
+UserService
+Validáció, BCrypt jelszóhash-elés
+    ⬇️ 
+MongoDB Atlas
+Felhasználó mentése
+
+# Az email egyediségének biztosítása
+
+Most a UserService ellenőrzi, hogy létezik-e az email:
+
+```java
+if (userRepository.findByEmail(normalizedEmail).isPresent()) {
+    throw new IllegalArgumentException(
+            "Ez az e-mail-cím már regisztrálva van!");
+}
+```
+
+Ez jó, de önmagában nem teljesen biztonságos. Két egyidejű kérés esetén mindkettő átjuthat az ellenőrzésen.
+
+A MongoDB-ben is érdemes egyedi indexet beállítani az email mezőre.
+
+## MongoDB egyedi index
+
+A User.java osztályban az email mezőt így módosíthatjuk:
+```java
+import org.springframework.data.mongodb.core.index.Indexed;
+
+@Indexed(unique = true)
+private String email;
+```
+
+Ez azt jelenti, hogy a MongoDB nem enged két azonos email-címmel rendelkező felhasználót menteni.
+
+Az automatikus indexlétrehozást is ellenőriznünk kell az application.properties fájlban:
+spring.data.mongodb.auto-index-creation=true
+
+Csekkoljuk le, hogy jók-e a végpontok a leírást ebbena  fejezetben találod -> Kérés létrehozása CSRF tokennel
+
+
+# Hibakezelés
+<!--TODO-->
+Ha valaki már regisztrált emaillel próbálkozik, jelenleg egy IllegalArgumentException keletkezik. Ezt később kezeljük egy központi @RestControllerAdvice osztállyal, hogy megfelelő HTTP 409 Conflict választ kapjunk.
+
+# MongoDB csekkolása
+
+Menj fel az oldalra: https://cloud.mongodb.com/
+
+Jelentkez be.
+Katt jobb szélén a Browse collections-re.
+Bal oldalt meg fog jelenni a budget_tracker
+Katt a users-re.
+Itt láthatod a PostMan-es post http kéréseidet, a sikeres regisztrációkat.
+
+Ez fog megjelenni: 
+```json
+{
+  email: 'postman-test@example.com',
+  passwordHash: '$2a$10$kHQVqZn4MjhYHs2iARz/cO4WY4Ru.26FPspfXVlzbO8JvcFzar2Y2',
+  role: 'USER',
+  preferredCurrency: 'HUF',
+  theme: 'dark',
+  _class: 'hu.nagraggini.budget_tracker.model.User'
+}
+```
+A _class mezőt a Spring Data MongoDB automatikusan helyezi el. Ez az objektum Java-osztályára utal.
+
+## MongoDB-alapú bejelentkezés
+
+Most azt fogjuk megvalósítani, hogy a Spring Security ne a memóriában tárolt felhasználókat használja, hanem a MongoDB-ből töltse be a regisztrált felhasználókat.
+
+Ehhez létrehozunk egy új osztályt:
+
+service/CustomUserDetailsService.java
+
+```java
+package hu.nagraggini.budget_tracker.service;
+
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.stereotype.Service;
+
+import hu.nagraggini.budget_tracker.model.User;
+import hu.nagraggini.budget_tracker.repository.UserRepository;
+
+@Service // A UserDetailsService interfészt implementálja.
+public class CustomUserDetailsService implements UserDetailsService {
+
+    private final UserRepository userRepository;
+
+    public CustomUserDetailsService(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
+
+    @Override
+    // A loadUserByUsername() metódust a Spring Security hívja meg bejelentkezéskor.
+    public UserDetails loadUserByUsername(String email)
+            throws UsernameNotFoundException {
+
+        // Az email alapján megkeresi a felhasználót a MongoDB-ben.
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new UsernameNotFoundException(
+                        "Felhasználó nem található: " + email));
+
+        return org.springframework.security.core.userdetails.User
+                .withUsername(user.getEmail())
+                // A BCrypt hash-t visszaadja a Spring Security számára.
+                .password(user.getPasswordHash())
+                // A roles() segítségével beállítja a felhasználó szerepkörét.
+                .roles(user.getRole())
+                .build();
+    }
+}
+```
+
+Fontos: a PasswordEncoder segítségével a Spring Security ellenőrzi majd a bejelentkezéskor megadott jelszót a MongoDB-ben tárolt hash alapján.
+
+## Következő lépés: SecurityConfig bekötése
+
+Most két dolgot kell elérnünk:
+1. A Spring Security a saját CustomUserDetailsService osztályodat használja a MongoDB-ben tárolt felhasználók betöltéséhez.
+2. A bejelentkezésnél az email-címet használja felhasználónév helyett.
+
+Régi SecurityConfig osztály:
+```java
+
+package hu.nagraggini.budget_tracker.config;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+
+// Konfigurációs osztályt jelöl.
+@Configuration
+public class SecurityConfig {
+
+        // A Spring számára létrehoz egy kezelendő objektumot.
+        @Bean
+        // PasswordEncoder: egy interfész, amely meghatározza a jelszókezelés
+        // műveleteit.
+        public PasswordEncoder passwordEncoder() {
+                // BCryptPasswordEncoder: ennek egy konkrét megvalósítása.
+                return new BCryptPasswordEncoder();
+                // A Spring ezután automatikusan be tudja injektálni a PasswordEncoder
+                // objektumot a UserService osztályba.
+        }
+
+        @Bean
+        public SecurityFilterChain securityFilterChain(HttpSecurity http)
+                        throws Exception {
+
+                http.authorizeHttpRequests(auth -> auth
+                                .requestMatchers(
+                                                "/api/auth/register",
+                                                "/api/auth/csrf",
+                                                "/css/**",
+                                                "/js/**",
+                                                "/login")
+                                // A megadott útvonalakat bejelentkezés nélkül is el lehet érni. A
+                                // regisztrációhoz ez szükséges.
+                                .permitAll()
+                                // Minden más végpont csak hitelesített felhasználó számára érhető el.
+                                .anyRequest().authenticated())
+                                // formLogin: Bekapcsolja a Spring Security alapértelmezett bejelentkezési
+                                // oldalát. Később
+                                // ezt saját Thymeleaf login oldallal váltjuk le.
+                                .formLogin(Customizer.withDefaults());
+
+                return http.build();
+        }
+
+}
+```
+
+Itt az új SecurityConfig osztály:
+```java
+
+package hu.nagraggini.budget_tracker.config;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration
+public class SecurityConfig {
+
+        // A Spring számára létrehoz egy kezelendő objektumot.
+        @Bean
+        // PasswordEncoder: egy interfész, amely meghatározza a jelszókezelés
+        // műveleteit.
+        public PasswordEncoder passwordEncoder() {
+                return new BCryptPasswordEncoder();
+                // A Spring ezután automatikusan be tudja injektálni a PasswordEncoder
+                // objektumot a UserService osztályba.
+        }
+
+        @Bean
+        // A Spring Security szűrőkön (filtereken) keresztül engedi át a beérkező HTTP
+        // kéréseket. Ez a metódus rakja össze ezt a szűrőláncot.
+        public SecurityFilterChain securityFilterChain(HttpSecurity http)
+                        throws Exception {
+
+                http.authorizeHttpRequests(auth -> auth
+                                .requestMatchers(
+                                                "/api/auth/register",
+                                                "/api/auth/csrf",
+                                                "/css/**",
+                                                "/js/**",
+                                                "/login")
+                                // A megadott útvonalakat bejelentkezés nélkül is el lehet érni. A
+                                // regisztrációhoz ez szükséges.
+                                .permitAll()
+                                // Minden más végpont csak hitelesített felhasználó számára érhető el.
+                                .anyRequest().authenticated())
+
+                                // Bekapcsolja a klasszikus bejelentkezési űrlapos (session-alapú) hitelesítést.
+                                .formLogin(form -> form
+                                                .usernameParameter("email")
+                                                .permitAll());
+
+                return http.build();
+        }
+}
+```
+
+Indítsd el az appot, terminálba: `./run.sh`
+
+Ha a terminálban ezt látod:
+Global AuthenticationManager configured with UserDetailsService bean
+with name customUserDetailsService
+
+Ez azt jelenti, hogy a Spring Security már a saját CustomUserDetailsService osztályodat használja, nem az alapértelmezett memóriabeli felhasználókezelést.
+
+Sikeres bejelentkezés után ide jutunk:
+http://localhost:8080/?continue
 
