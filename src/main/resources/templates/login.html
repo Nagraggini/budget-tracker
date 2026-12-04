@@ -48,6 +48,13 @@
                         Hibás email cím vagy jelszó!
                     </div>
 
+                    <div
+                        th:if="${param.registered != null}"
+                        class="bg-red-500/10 border border-green-500/30 text-green-400 rounded-lg p-3 mb-5 text-sm"
+                    >
+                        Sikeres regisztráció! Most már bejelentkezhetsz.
+                    </div>
+
                     <!-- Bejelentkezési űrlap -->
                     <form th:action="@{/login}" method="post" class="space-y-5">
                         <!-- Email cím -->

@@ -13,6 +13,8 @@ You can follow your expenses and incomes.
 
 # How to run on local
 
+Clone repository: https://github.com/Nagraggini/budget-tracker.git
+
 On Linux write this in terminal:
 `./run.sh`
 

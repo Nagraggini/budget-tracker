@@ -1288,3 +1288,29 @@ public AuthPageController(UserService userService) {
 ```
 
 Itt a final azt jelenti, hogy a mező értékét a konstruktorban kell beállítani, és utána már nem módosítható.
+
+## Sikeres regisztráció üzenet megjelenítése
+
+login.html oldalon:
+```html
+      <div
+                        th:if="${param.registered != null}"
+                        class="bg-red-500/10 border border-green-500/30 text-green-400 rounded-lg p-3 mb-5 text-sm"
+                    >
+                        Sikeres regisztráció! Most már bejelentkezhetsz.
+                    </div>
+```
+
+
+# MongoDB elérése bárhonnan
+
+Lépj be a MongoDB Atlas fiókodba (cloud.mongodb.com), és válaszd ki azt a Project-et, amelyikben a cluster0.ozvh3zr.mongodb.net klaszter van.
+
+A bal oldali menüben, a Security szekció alatt kattints a Database & Network Access menüpontra.
+
+Kattints a zöld + ADD IP ADDRESS gombra.
+
+A felugró ablakban kattints az ALLOW ACCESS FROM ANYWHERE gombra — ez automatikusan beírja a 0.0.0.0/0 tartományt (vagy kézzel is beírhatod a 0.0.0.0/0 értéket az Access List Entry mezőbe).
+
+Kattints a Confirm gombra, és várd meg, amíg a státusz Active lesz (általában fél–egy perc).
+
