@@ -1,25 +1,47 @@
 
 package hu.nagraggini.budget_tracker.controller;
 
+import java.util.Optional;
+
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import hu.nagraggini.budget_tracker.model.User;
 import hu.nagraggini.budget_tracker.service.UserService;
 
 @Controller
 public class AuthPageController {
 
     private final UserService userService;
+    private final PasswordEncoder passwordEncoder;
 
-    public AuthPageController(UserService userService) {
+    public AuthPageController(UserService userService, PasswordEncoder passwordEncoder) {
         this.userService = userService;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @GetMapping("/login")
     public String login() {
+        return "login";
+    }
+
+    @PostMapping("/login")
+    public String login(@RequestParam String email, @RequestParam String password,
+            Model model) {
+
+        Optional<User> user = userService.findByEmail(email);
+        if (user.isEmpty()) {
+            model.addAttribute("errorMessage", "Felhasználó nem található!");
+            return "login";
+        }
+
+        if (!passwordEncoder.matches(password, user.get().getPasswordHash())) {
+            return "home";
+        }
         return "login";
     }
 
