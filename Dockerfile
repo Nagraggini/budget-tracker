@@ -25,7 +25,7 @@ WORKDIR /app
 RUN useradd -r -s /bin/false appuser
 
 # Ez átmásolja a fentebb létrehozott JAR fájlt a build stage-ből a run stage-be (/app/budget_tracker.jar).
-COPY --from=build /app/target/*.jar /app/budget_tracker.jar
+COPY --from=build /app/target/budget-tracker-*.jar /app/budget_tracker.jar
 RUN chown appuser:appuser /app/budget_tracker.jar
 
 USER appuser
