@@ -1314,3 +1314,8 @@ A felugró ablakban kattints az ALLOW ACCESS FROM ANYWHERE gombra — ez automat
 
 Kattints a Confirm gombra, és várd meg, amíg a státusz Active lesz (általában fél–egy perc).
 
+# Oracle VM hosztolás beállítása
+
+<!--TODO -->
+
+https://chatgpt.com/s/t_6b0bdfb03eb88191876f0c2041e0cf88
