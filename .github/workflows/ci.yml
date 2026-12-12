@@ -24,6 +24,12 @@ jobs:
                   java-version: "21"
                   cache: maven
 
+            - name: Check env keys
+              env:
+                  MONGODB_URI: ${{ secrets.MONGODB_URI }}
+              run: |
+                  test -n "$MONGODB_URI" && echo "MONGODB_URI is set" || echo "MONGODB_URI is EMPTY"
+
             - name: Run tests and build JAR
               env:
                   MONGODB_URI: ${{ secrets.MONGODB_URI }}
