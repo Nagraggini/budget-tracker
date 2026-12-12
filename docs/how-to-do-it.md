@@ -1,3 +1,9 @@
+# Források
+
+https://www.youtube.com/watch?v=X7pGCmVxx10&list=PLe4o91HFEtAL0eV8S0iTdXwbFcjK1-8QA&index=5
+
+https://github.com/Alanlands1/springbootBackend/
+
 # Projekt létrehozása
 
 https://start.spring.io/
@@ -1313,6 +1319,226 @@ Kattints a zöld + ADD IP ADDRESS gombra.
 A felugró ablakban kattints az ALLOW ACCESS FROM ANYWHERE gombra — ez automatikusan beírja a 0.0.0.0/0 tartományt (vagy kézzel is beírhatod a 0.0.0.0/0 értéket az Access List Entry mezőbe).
 
 Kattints a Confirm gombra, és várd meg, amíg a státusz Active lesz (általában fél–egy perc).
+
+# Email validáció és JWT Token beállítása
+
+## Email validáció
+
+### Módosítjuk a modelt
+
+A User osztályt ki kell egészíteni email validációval és jelszó reset beállítással.
+
+- verificationtoken
+- isverified
+- resettoken
+
+Módosítjuk a konstruktort. 
+
+Ha valaki regisztrál az oldalra, akkor a backend készít egy egyedi tokent a számára. A tokent az adatbázisban tároljuk el és kiküldjük emailben. Pl.: http://domain.com/token=abcefg
+Amikor a felhazsnáló rákattint a linkre, akkor az applikáció megkapja a token az urlből és lecsekkolja, hogy szerepel-e a token az adatbázisban. Ha egyezik a token, akkor a fiók validált lesz (isverified=true).
+
+pom.xml-hez add hozzá ezeket:
+```xml
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        	<!-- JWT API -->
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-api</artifactId>
+            <version>0.11.5</version>
+        </dependency>
+      
+            <!-- JWT implementáció -->
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-impl</artifactId>
+            <version>0.11.5</version>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- JWT JSON feldolgozás -->
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-jackson</artifactId>
+            <version>0.11.5</version>
+            <scope>runtime</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+```
+
+### Naplózás + verifikációs link útvonal összehangolása
+
+EmailService.java osztályban. A System.err.println helyett SLF4J Logger-t használunk, és a /req/signup/verify útvonalat úgy kezeli, hogy később könnyen legyen hozzá controller-végponthoz.
+
+### Token generálás, lejárat, emailküldés és verifikáló metódus
+
+UserService.java
+
+Regisztrációnál generálunk egy egyedi UUID tokent, beállítunk rá egy lejáratot (pl. 24 óra), elmentjük a usert, és elküldjük a verifikációs emailt. Később egy controllerből könnyen meghívható verifyUser(String token) metódust is hozzáteszünk.
+
+### Verifikálatlan fiók tiltása
+
+CustomUserDetailsService.java 
+
+A Spring Security UserDetails builderében a .disabled(!user.isVerified()) segítségével megakadályozzuk, hogy nem verifikált email-címmel be tudjon lépni a felhasználó.
+
+### Email validáció beállítása
+
+Nem lehet, majd hamis email címmel regisztrálni.
+
+UserRepository interfészben kell ezt hozzáadni:
+
+```java
+   // Verifikációs token alapján is megkeressük a felhasználót.
+    Optional<User> findByVerificationToken(String verificationToken);
+```
+
+RegistrationController osztályt kell ehhez módosítani.
+
+application.properties fájlban be kell állítani a gmail smtp, és a jwt kulcsot.
+```properties
+# Email konfiguráció - Gmail SMTP
+spring.mail.host=smtp.gmail.com
+spring.mail.port=587
+spring.mail.username=${MAIL_USERNAME}
+spring.mail.password=${MAIL_PASSWORD}
+spring.mail.protocol=smtp
+spring.mail.properties.mail.smtp.auth=true
+spring.mail.properties.mail.smtp.starttls.enable=true
+```
+
+AuthController.java: Tisztán a REST API /api/auth/register végpontját kezeli @Valid @RequestBody RegisterRequest DTO-val, a validációs és ütközési hibákat (400, 409) pedig továbbra is a GlobalExceptionHandler fogja meg. A sikeres regisztráció üzenetét is pontosítjuk arra, hogy a verifikációs e-mail kiküldésre került.   
+
+AuthPageController.java: Kivesszük a felesleges PasswordEncoder importot, megtartjuk a böngészős /login és /register űrlap-validációt/hibakijelzést a Model segítségével, és átirányításkor (redirect:/login?registered) jelezzük, hogy szükséges a fiók aktiválása az e-mailben kapott linkkel.  
+
+
+# JWT konfiguráció
+jwt.secret=${JWT_SECRET}
+
+# Hibakezelés
+server.error.include-message=always
+server.error.include-binding-errors=always
+```
+
+TLS-t beállítjuk.
+
+TLS: E-mail verifikációnál (e-mail-címek valódiságának ellenőrzésénél) a TLS (Transport Layer Security) 
+egy biztonsági protokoll, amely titkosítja a kapcsolatot az ellenőrzést végző rendszer és a címzett 
+levelezőszervere között.
+ **`Spring Security`**         | Hozzáférés engedélyezése vagy elutasítása                         |
+
+#### smtp gmail beállítása
+
+Kell egy gmail-es fiók.
+
+https://myaccount.google.com/
+Kapcsold be rajta a kétlépcsős azonosítást.
+
+Alkalmazásjelszavak
+
+Add meg az alkalmazás nevét.
+Utána látni fogsz egy jelszót.
+
+Hozd létre a .env fájlt a projekt gyökerében:
+
+```.env
+
+MAIL_USERNAME="sajat.cimed@gmail.com"
+MAIL_PASSWORD="a16karakteresjelszo"
+JWT_SECRET="KESOBB_LESZ ERROL_ SZO"
+```
+
+Add hozzá a .gitignore fájlhoz, hogy véletlenül se töltsd fel GitHubra: .env
+
+GitHub-os projekted Secrets részére is tölts fel a felhasználónevet és jelszót.
+
+## JWT
+
+Mi az a JWT?
+A JWT egy digitális token, amely igazolja, hogy egy felhasználó sikeresen hitelesítette magát.
+
+Például:
+
+1. A felhasználó bejelentkezik.
+2. A szerver ellenőrzi a felhasználónevet és jelszót.
+3. Ha minden rendben, a szerver generál egy JWT tokent.
+4. A kliens eltárolja a tokent.
+5. A következő kéréseknél elküldi a tokent.
+6. A szerver ellenőrzi a tokent, és az alapján azonosítja a felhasználót.
+
+Minden alkalmazásindításkor új kulcs generálódik.
+
+Ez azt jelenti, hogy:
+
+- Újraindítás előtt generált tokenek érvénytelenné válnak.
+- Több alkalmazáspéldány esetén eltérő kulcsok keletkezhetnek.
+
+Éles alkalmazásban a kulcsot konfigurációból, például környezeti változóból kell betölteni.
+
+JWT token generáláse Linux Mint-en:
+Terminálba:
+```
+sudo apt update
+sudo apt install openssl
+openssl rand -base64 32
+```
+
+A .env fájlba másold be a generált kulcsot.
+
+GitHub-os projekted Secrets részére is tölts fel a jelszót.
+
+Terminálba: `mvn clean install`
+
+### A célarchitektúra
+
+| Komponens                     | Feladatkör / Felelősség                                           |
+| :---------------------------- | :---------------------------------------------------------------- |
+| **`AuthController`**          | Regisztráció és bejelentkezés kezelése                            |
+| **`UserService`**             | Felhasználó kezelése, BCrypt jelszó-titkosítás, email-verifikáció |
+| **`MongoDB`**                 | User adatok perzisztens tárolása                                  |
+| **`JwtService`**              | JWT token generálása és érvényességének ellenőrzése               |
+| **`JwtAuthenticationFilter`** | Bearer token ellenőrzése minden védett kérésnél                   |
+|                               |
+
+A utils package-be hozd létre a JwtTokenUtil osztályt. Ez lesz a biztosági réteg (security layer).
+
+controller package-ben hozd létre a VerificationController osztályt.
+
+### Bearer JWT ellenőrzés
+
+JwtTokenUtil.java: Megtartjuk a generateToken, validateToken és extractEmail metódusokat, és hozzáteszünk egy isTokenValid(String token, String email) segédmetódust is, hogy a filter kényelmesen össze tudja vetni a tokenből kiolvasott e-mail-címet a felhasználóval.
+
+JwtAuthenticationFilter.java: Új OncePerRequestFilter osztály, amely minden kérésnél ellenőrzi az Authorization: Bearer <token> fejlécet. Ha érvényes a token, betölti a felhasználót a CustomUserDetailsService-en keresztül, és beállítja a SecurityContextHolder-ben.
+
+SecurityConfig.java: Beállítjuk az AuthenticationManager bean-t, engedélyezzük a nyilvános végpontokat (/api/auth/**, /login, /register, /css/**, /js/**), és a JwtAuthenticationFilter-t a UsernamePasswordAuthenticationFilter elé helyezzük a szűrőláncban.
+
+security package-be JwtAuthenticationFilter osztály.
+
+SecurityConfig
+
+Email-verifikációs végpont beállítása a VerificationController osztályban.
+
+Terminálba: `mvn clean install`
+
+# Debugging
+
+Terminálba: `mvn clean compile`
+
+`./run.sh`
+
+# 24 órás türelmi idő beállítása az email cím megerősítéséhez
+
+Ezeket az osztályokat kell módosítani hozzá:
+User
+CustomUserDetailsService
 
 # Oracle VM hosztolás beállítása
 
