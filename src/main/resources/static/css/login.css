@@ -1,0 +1,79 @@
+@property --border-angle {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+}
+
+/* A bejelentkezési kártya animált kerete */
+.animated-border-card {
+    position: relative;
+    isolation: isolate;
+    padding: 1.5px;
+    border-radius: 17px;
+
+    background: conic-gradient(
+        from var(--border-angle),
+        #4338ca,
+        #a855f7,
+        #06b6d4,
+        #8b5cf6,
+        #4338ca
+    );
+
+    animation: borderRotate 6s linear infinite;
+}
+
+/* A kártya belső része */
+.animated-border-card-inner {
+    background: #0f172a;
+    border-radius: 15.5px;
+}
+
+/* Körbefutó színátmenet */
+@keyframes borderRotate {
+    to {
+        --border-angle: 360deg;
+    }
+}
+
+/* Animáció csökkentése, ha a felhasználó ezt kéri */
+@media (prefers-reduced-motion: reduce) {
+    .animated-border-card {
+        animation: none;
+    }
+}
+
+.login-card {
+    position: relative;
+    width: 100%;
+    max-width: 400px;
+    padding: 2.5rem 2rem;
+    background: #1a1a1a; /* Ez kitakarja a ::before közepét, csak a -3px kilógó rész marad látható! */
+    border-radius: 20px;
+    z-index: 1;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+}
+
+.login-card::before {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: 23px;
+    background: conic-gradient(
+        from var(--deg, 0deg) at center,
+        #0000ff,
+        #ff00ff,
+        #00ffff,
+        #ff00ff,
+        #0000ff
+    );
+    pointer-events: none;
+    z-index: -1;
+    animation: autoRotate 4s linear infinite;
+}
+
+@property --deg {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+}
