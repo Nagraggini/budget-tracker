@@ -1,4 +1,4 @@
-name: CI
+name: Build & Verify
 
 on:
     push:
@@ -25,6 +25,11 @@ jobs:
                   cache: maven
 
             - name: Run tests and build JAR
+              env:
+                  MONGODB_URI: ${{ secrets.MONGODB_URI }}
+                  MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+                  MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+                  JWT_SECRET: ${{ secrets.JWT_SECRET }}
               run: ./mvnw -B -ntp verify
 
     docker-build:
