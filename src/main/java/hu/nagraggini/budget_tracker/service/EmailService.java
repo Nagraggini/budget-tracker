@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -24,6 +25,7 @@ public class EmailService {
         this.mailSender = mailSender;
     }
 
+    @Async // Engedélyezzük az aszinkron futtatást.
     public void sendVerificationEmail(String email, String verificationToken) {
         String subject = "Email Verification";
         String path = "/req/signup/verify";
