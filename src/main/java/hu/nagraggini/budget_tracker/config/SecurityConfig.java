@@ -70,7 +70,8 @@ public class SecurityConfig {
                                                 "/css/**",
                                                 "/js/**",
                                                 "/login",
-                                                "/register")
+                                                "/register",
+                                                "/database-status")
                                 .permitAll() // Ezek a végpontok hitelesítés nélkül is elérhetők.
                                 .anyRequest().authenticated()) // Minden más kéréshez érvényes hitelesítés szükséges.
 
