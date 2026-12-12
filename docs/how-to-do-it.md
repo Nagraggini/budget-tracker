@@ -1495,6 +1495,8 @@ A .env fájlba másold be a generált kulcsot.
 
 GitHub-os projekted Secrets részére is tölts fel a jelszót.
 
+Töltsd fel a .env fájlt a render.com-on a settings rlszen az environment-en belül.
+
 Terminálba: `mvn clean install`
 
 ### A célarchitektúra

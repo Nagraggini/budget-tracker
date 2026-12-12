@@ -9,7 +9,7 @@
 | BCrypt jelszóhash-elés    | Igen             |
 | MongoDB adatbázis         | Igen             |
 | REST API                  | Igen, részben    |
-| JWT autentikáció          | Még nincs        |
+| JWT autentikáció          | Igen             |
 | Bevétel- és kiadáskezelés | Fejlesztés alatt |
 
 # Tech Stack
