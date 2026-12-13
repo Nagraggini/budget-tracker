@@ -91,6 +91,14 @@ public class SecurityConfig {
                                 // szűrők előtt rendelkezésre álljon.
                                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
+                // Session és authentication lezárása, és sütik törlése.
+                http.logout(logout -> logout
+                                .logoutUrl("/logout")
+                                .invalidateHttpSession(true)
+                                .clearAuthentication(true)
+                                .deleteCookies("JSESSIONID")
+                                .logoutSuccessUrl("/login?logout"));
+
                 return http.build();
         }
 }
