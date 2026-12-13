@@ -67,6 +67,8 @@ public class SecurityConfig {
                 http.authorizeHttpRequests(auth -> auth
                                 .requestMatchers(
                                                 "/api/auth/**",
+                                                "/req/signup/verify",
+                                                "/req/reset-password",
                                                 "/css/**",
                                                 "/js/**",
                                                 "/login",
