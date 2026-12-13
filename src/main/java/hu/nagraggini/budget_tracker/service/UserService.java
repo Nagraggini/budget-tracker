@@ -120,4 +120,19 @@ public class UserService {
         userRepository.save(user);
         return true;
     }
+
+    public void deleteUserById(String userId) {
+        if (userId == null || userId.isBlank()) {
+            throw new IllegalArgumentException("Érvénytelen felhasználói azonosító.");
+        }
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("A felhasználó nem található: " + userId));
+
+        // Ha vannak külön kollekciók (pl. tranzakciók), itt érdemes előbb azokat
+        // törölni:
+        // transactionRepository.deleteAllByUserId(user.getId());
+
+        userRepository.deleteById(user.getId());
+    }
 }
