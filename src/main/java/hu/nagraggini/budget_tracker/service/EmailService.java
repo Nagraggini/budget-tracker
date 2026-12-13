@@ -12,6 +12,8 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import jakarta.mail.internet.MimeMessage;
 
 @Service
+// Ez az osztály felel azért, hogy kiküldjük a validációs emailt a
+// felhasználónak a JWT tokennel.
 public class EmailService {
 
     private static final Logger log = LoggerFactory.getLogger(EmailService.class);

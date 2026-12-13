@@ -51,7 +51,7 @@ public class User {
     }
 
     public boolean canLogin() {
-        // Ha az email meg van erősítve, bármikor engedélyezett a belépés
+        // Ha az email meg van erősítve, bármikor engedélyezett a belépés.
         if (Boolean.TRUE.equals(this.verified)) {
             return true;
         }
