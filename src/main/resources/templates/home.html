@@ -29,6 +29,40 @@
                     ☀️ / 🌙 Téma
                 </button>
             </header>
+            <!-- FŐMENÜ -->
+            <nav class="main-nav" aria-label="Főmenü">
+                <ul class="nav-list">
+                    <li>
+                        <a href="#" class="nav-link active" aria-current="page"
+                            >Áttekintés (WIP)</a
+                        >
+                    </li>
+                    <li>
+                        <a href="#" class="nav-link">Todo lista (WIP)</a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-link">Költségvetés (WIP)</a>
+                    </li>
+                </ul>
+
+                <form
+                    th:action="@{/logout}"
+                    action="/logout"
+                    method="post"
+                    class="logout-form"
+                >
+                    <!--A Spring Security CSRF (Cross-Site Request Forgery) védelméhez szükséges rejtett mező.Ha a CSRF védelem aktív, a Spring Security POST kéréseknél ellenőrzi ezt a tokent; ha hiányzik vagy érvénytelen, 403 Forbidden hibával elutasítja a kérést.-->
+                    <input
+                        type="hidden"
+                        th:if="${_csrf != null}"
+                        th:name="${_csrf.parameterName}"
+                        th:value="${_csrf.token}"
+                    />
+                    <button type="submit" class="nav-logout-btn">
+                        Kijelentkezés
+                    </button>
+                </form>
+            </nav>
 
             <!-- HERO SECTION -->
             <section class="hero" data-reveal>
@@ -45,7 +79,7 @@
                         céljaidat egyetlen helyen.
                     </p>
 
-                    <button type="button">+ Új tranzakció</button>
+                    <button type="button">+ Új tranzakció (WIP)</button>
                 </div>
             </section>
 

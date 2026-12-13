@@ -1,5 +1,5 @@
 /* =========================================
-   BUDGET TRACKER - DARK PURPLE THEME
+   BUDGET TRACKER - DARK & LIGHT PURPLE THEME
    ========================================= */
 
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap");
@@ -13,6 +13,15 @@
     --surface-strong: #171126;
     --surface-hover: #261a3d;
 
+    --card-bg: linear-gradient(145deg, var(--surface), rgba(15, 11, 24, 0.78));
+    --hero-bg:
+        radial-gradient(
+            circle at 88% 35%,
+            rgba(132, 57, 245, 0.25),
+            transparent 24rem
+        ),
+        linear-gradient(130deg, rgba(28, 18, 46, 0.96), rgba(9, 8, 15, 0.96));
+
     --border: rgba(173, 120, 255, 0.17);
 
     --text: #f5f0ff;
@@ -22,9 +31,14 @@
     --purple-light: #b77aff;
     --purple-deep: #5d20c8;
 
-    --green: #42d99a;
-    --red: #ff5b83;
+    --gradient-text: linear-gradient(100deg, #e2c8ff, #b573ff 55%, #8437eb);
+
+    --income: #42d99a;
+    --expense: #ff5b83;
     --blue: #6f8cff;
+
+    --pill-bg: rgba(145, 71, 255, 0.14);
+    --pill-text: var(--purple-light);
 
     --shadow: 0 18px 55px rgba(0, 0, 0, 0.35);
     --radius: 22px;
@@ -35,27 +49,56 @@
 :root[data-theme="light"] {
     color-scheme: light;
 
-    --bg: #f5f1fc;
-    --bg-soft: #eee7f8;
-    --surface: rgba(255, 255, 255, 0.9);
+    --bg: #f6f3fc;
+    --bg-soft: #ece5f8;
+    --surface: rgba(255, 255, 255, 0.92);
     --surface-strong: #ffffff;
-    --surface-hover: #f2eaff;
+    --surface-hover: #efe8fc;
 
-    --border: rgba(104, 49, 176, 0.16);
+    --card-bg: linear-gradient(
+        160deg,
+        rgba(255, 255, 255, 0.96),
+        rgba(244, 238, 255, 0.9)
+    );
+    --hero-bg:
+        radial-gradient(
+            circle at 88% 25%,
+            rgba(121, 43, 232, 0.14),
+            transparent 26rem
+        ),
+        linear-gradient(135deg, #ffffff 0%, #f1e9ff 100%);
 
-    --text: #21152f;
-    --muted: #746583;
+    --border: rgba(104, 49, 176, 0.18);
+
+    --text: #1d122b;
+    --muted: #665878;
 
     --purple: #792be8;
-    --purple-light: #9b55f4;
-    --purple-deep: #5420a5;
+    --purple-light: #6b21d6;
+    --purple-deep: #4c179c;
 
-    --shadow: 0 18px 45px rgba(69, 34, 111, 0.1);
+    --gradient-text: linear-gradient(
+        100deg,
+        #6b21d6 0%,
+        #9333ea 55%,
+        #c026d3 100%
+    );
+
+    --income: #15803d;
+    --expense: #be123c;
+    --blue: #2563eb;
+
+    --pill-bg: rgba(121, 43, 232, 0.1);
+    --pill-text: #5b21b6;
+
+    --shadow: 0 16px 40px rgba(69, 34, 111, 0.08);
 }
 
 /* GLOBAL */
 
-* {
+*,
+*::before,
+*::after {
     box-sizing: border-box;
 }
 
@@ -66,28 +109,91 @@ html {
 body {
     min-height: 100vh;
     margin: 0;
-
     color: var(--text);
-
     background:
         radial-gradient(
             ellipse at 82% 8%,
-            rgba(111, 40, 205, 0.18),
+            rgba(121, 43, 232, 0.12),
             transparent 34rem
         ),
         radial-gradient(
             ellipse at 8% 92%,
-            rgba(81, 31, 153, 0.13),
+            rgba(121, 43, 232, 0.08),
             transparent 30rem
         ),
         var(--bg);
-
     font-family: "DM Sans", sans-serif;
     line-height: 1.6;
-
     transition:
         background 0.25s ease,
         color 0.25s ease;
+}
+
+.main-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+    padding: 0.65rem 0.9rem;
+    border-radius: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+}
+
+.nav-list {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.nav-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.5rem 0.95rem;
+    border-radius: 10px;
+    text-decoration: none;
+    color: var(--text);
+    font-weight: 500;
+    transition:
+        background-color 0.2s ease,
+        color 0.2s ease;
+}
+
+.nav-link:hover,
+.nav-link.active {
+    background-color: var(--pill-bg);
+    color: var(--pill-text);
+    font-weight: 600;
+}
+
+.logout-form {
+    margin: 0;
+}
+
+.nav-logout-btn {
+    cursor: pointer;
+}
+
+@media (max-width: 640px) {
+    .main-nav {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .nav-list {
+        justify-content: flex-start;
+    }
+
+    .nav-logout-btn {
+        width: 100%;
+    }
 }
 
 /* HEADINGS */
@@ -97,7 +203,6 @@ h2,
 h3,
 h4 {
     margin: 0 0 0.7rem;
-
     font-family: "Space Grotesk", sans-serif;
     line-height: 1.15;
     letter-spacing: -0.035em;
@@ -118,7 +223,6 @@ p {
 a {
     color: var(--purple-light);
     text-decoration: none;
-
     transition: color 0.2s ease;
 }
 
@@ -134,22 +238,15 @@ button,
     align-items: center;
     justify-content: center;
     gap: 0.55rem;
-
     min-height: 46px;
     padding: 0.75rem 1.2rem;
-
     border: 1px solid transparent;
     border-radius: 999px;
-
-    color: white;
-
+    color: #fff;
     background: linear-gradient(115deg, var(--purple), var(--purple-deep));
-
-    box-shadow: 0 8px 26px rgba(119, 49, 224, 0.24);
-
+    box-shadow: 0 8px 26px rgba(119, 49, 224, 0.22);
     cursor: pointer;
     font-weight: 700;
-
     transition:
         transform 0.18s ease,
         filter 0.18s ease,
@@ -158,18 +255,23 @@ button,
 
 button:hover,
 .btn:hover {
-    color: white;
-    filter: brightness(1.12);
+    color: #fff;
+    filter: brightness(1.08);
     transform: translateY(-2px);
-
-    box-shadow: 0 12px 30px rgba(119, 49, 224, 0.34);
+    box-shadow: 0 12px 30px rgba(119, 49, 224, 0.32);
 }
 
 .btn-secondary {
     color: var(--text);
-    background: var(--surface);
+    background: var(--surface-strong);
     border-color: var(--border);
     box-shadow: none;
+}
+
+.btn-secondary:hover {
+    color: var(--text);
+    background: var(--surface-hover);
+    filter: none;
 }
 
 /* FOCUS */
@@ -179,7 +281,7 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-    outline: 3px solid rgba(183, 122, 255, 0.55);
+    outline: 3px solid rgba(121, 43, 232, 0.45);
     outline-offset: 3px;
 }
 
@@ -190,9 +292,7 @@ textarea:focus-visible {
 .stat-card {
     border: 1px solid var(--border);
     border-radius: var(--radius);
-
-    background: linear-gradient(145deg, var(--surface), rgba(15, 11, 24, 0.72));
-
+    background: var(--card-bg);
     box-shadow: var(--shadow);
     -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
@@ -216,20 +316,10 @@ textarea:focus-visible {
 .hero {
     position: relative;
     overflow: hidden;
-
     padding: clamp(2rem, 6vw, 4.5rem);
-
     border: 1px solid var(--border);
     border-radius: 30px;
-
-    background:
-        radial-gradient(
-            circle at 88% 35%,
-            rgba(132, 57, 245, 0.25),
-            transparent 24rem
-        ),
-        linear-gradient(130deg, rgba(28, 18, 46, 0.96), rgba(9, 8, 15, 0.96));
-
+    background: var(--hero-bg);
     box-shadow: var(--shadow);
 }
 
@@ -237,17 +327,13 @@ textarea:focus-visible {
     position: absolute;
     right: -5rem;
     bottom: -10rem;
-
     width: 25rem;
     height: 25rem;
-
-    border: 1px solid rgba(178, 113, 255, 0.18);
+    border: 1px solid var(--border);
     border-radius: 50%;
-
     box-shadow:
-        0 0 0 35px rgba(153, 85, 255, 0.035),
-        0 0 0 75px rgba(153, 85, 255, 0.025);
-
+        0 0 0 35px rgba(121, 43, 232, 0.04),
+        0 0 0 75px rgba(121, 43, 232, 0.025);
     content: "";
     pointer-events: none;
 }
@@ -262,9 +348,7 @@ textarea:focus-visible {
 
 .gradient-text {
     color: var(--purple-light);
-
-    background: linear-gradient(100deg, #d6b4ff, #a45bff 55%, #7629d9);
-
+    background: var(--gradient-text);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -276,11 +360,8 @@ textarea:focus-visible {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-
     margin-bottom: 1rem;
-
     color: var(--purple-light);
-
     font-size: 0.82rem;
     font-weight: 700;
     letter-spacing: 0.13em;
@@ -303,7 +384,6 @@ textarea:focus-visible {
 
 .stat-card {
     padding: 1.35rem;
-
     transition:
         transform 0.2s ease,
         border-color 0.2s ease;
@@ -311,7 +391,7 @@ textarea:focus-visible {
 
 .stat-card:hover {
     transform: translateY(-4px);
-    border-color: rgba(183, 122, 255, 0.45);
+    border-color: var(--purple);
 }
 
 .stat-label {
@@ -322,7 +402,6 @@ textarea:focus-visible {
 .stat-value {
     display: block;
     margin-top: 0.35rem;
-
     font:
         700 clamp(1.25rem, 2vw, 1.8rem) "Space Grotesk",
         sans-serif;
@@ -331,11 +410,11 @@ textarea:focus-visible {
 /* FINANCIAL COLORS */
 
 .income {
-    color: var(--green);
+    color: var(--income);
 }
 
 .expense {
-    color: var(--red);
+    color: var(--expense);
 }
 
 .balance {
@@ -349,7 +428,6 @@ textarea:focus-visible {
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-
     margin: 2rem 0 1rem;
 }
 
@@ -368,7 +446,6 @@ textarea:focus-visible {
 label {
     display: block;
     margin-bottom: 0.45rem;
-
     color: var(--muted);
     font-size: 0.92rem;
     font-weight: 600;
@@ -380,13 +457,10 @@ textarea {
     width: 100%;
     min-height: 48px;
     padding: 0.8rem 1rem;
-
     border: 1px solid var(--border);
     border-radius: 13px;
-
     color: var(--text);
     background: var(--bg-soft);
-
     transition:
         border-color 0.2s ease,
         box-shadow 0.2s ease;
@@ -395,10 +469,9 @@ textarea {
 input:focus,
 select:focus,
 textarea:focus {
-    border-color: var(--purple-light);
+    border-color: var(--purple);
     outline: none;
-
-    box-shadow: 0 0 0 4px rgba(145, 71, 255, 0.12);
+    box-shadow: 0 0 0 4px rgba(121, 43, 232, 0.14);
 }
 
 ::placeholder {
@@ -410,9 +483,9 @@ textarea:focus {
 
 .table-wrap {
     overflow-x: auto;
-
     border: 1px solid var(--border);
     border-radius: var(--radius);
+    background: var(--surface-strong);
 }
 
 table {
@@ -449,15 +522,11 @@ tbody tr:hover {
 .pill {
     display: inline-flex;
     align-items: center;
-
     padding: 0.28rem 0.7rem;
-
     border: 1px solid var(--border);
     border-radius: 999px;
-
-    color: var(--purple-light);
-    background: rgba(145, 71, 255, 0.1);
-
+    color: var(--pill-text);
+    background: var(--pill-bg);
     font-size: 0.8rem;
     font-weight: 700;
 }
@@ -481,7 +550,6 @@ tbody tr:hover {
 [data-reveal] {
     opacity: 0;
     transform: translateY(14px);
-
     transition:
         opacity 0.55s ease,
         transform 0.55s ease;
