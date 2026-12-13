@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="hu" xmlns:th="http://www.thymeleaf.org">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+        <title>Budget Tracker | Fiók törlése</title>
+
+        <!-- Google Fonts -->
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+        <!-- Saját CSS -->
+        <link rel="stylesheet" th:href="@{/css/style.css}" />
+    </head>
+
+    <body>
+        <main class="page-shell">
+            <header class="section-heading">
+                <div>
+                    <span class="eyebrow">💜 Personal Finance Manager</span>
+
+                    <h2>Budget <span class="gradient-text">Tracker</span></h2>
+                </div>
+
+                <button type="button" class="btn-secondary" data-theme-toggle>
+                    ☀️ / 🌙 Téma
+                </button>
+            </header>
+
+            <section class="card form-card" data-reveal>
+                <span class="eyebrow">⚠️ Végleges művelet</span>
+
+                <h1>Fiók <span class="gradient-text">törlése</span></h1>
+
+                <p>
+                    Biztosan véglegesen törölni szeretnéd a fiókodat
+                    <strong th:if="${userEmail}" th:text="${userEmail}"></strong
+                    >? Ez a művelet nem visszavonható, és a fiókhoz tartozó
+                    adataid elvesznek.
+                </p>
+
+                <form
+                    th:action="@{/account/delete-account}"
+                    action="/account/delete-account"
+                    method="post"
+                    data-loading
+                >
+                    <input
+                        type="hidden"
+                        th:if="${_csrf != null}"
+                        th:name="${_csrf.parameterName}"
+                        th:value="${_csrf.token}"
+                    />
+
+                    <div class="form-group">
+                        <button type="submit">
+                            Igen, véglegesen törlöm a fiókomat
+                        </button>
+                    </div>
+                </form>
+
+                <p class="text-center mt-2">
+                    <a th:href="@{/}" href="/">Mégse, vissza a főoldalra</a>
+                </p>
+            </section>
+        </main>
+
+        <script th:src="@{/js/script.js}"></script>
+    </body>
+</html>
