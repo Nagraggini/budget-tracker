@@ -143,6 +143,19 @@ body {
     box-shadow: var(--shadow);
 }
 
+.nav-mobile-bar {
+    display: none;
+}
+
+.nav-drawer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+}
+
 .nav-list {
     display: flex;
     align-items: center;
@@ -185,10 +198,77 @@ body {
     .main-nav {
         flex-direction: column;
         align-items: stretch;
+        gap: 0;
+    }
+
+    .nav-mobile-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .nav-mobile-title {
+        font-family: "Space Grotesk", sans-serif;
+        font-weight: 700;
+        color: var(--text);
+    }
+
+    .nav-burger-btn {
+        display: inline-flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 4px;
+        width: 42px;
+        min-height: 42px;
+        padding: 0;
+        border-radius: 11px;
+    }
+
+    .burger-line {
+        width: 18px;
+        height: 2px;
+        border-radius: 2px;
+        background: currentColor;
+        transition:
+            transform 0.2s ease,
+            opacity 0.2s ease;
+    }
+
+    .nav-burger-btn[aria-expanded="true"] .burger-line:nth-child(1) {
+        transform: translateY(6px) rotate(45deg);
+    }
+
+    .nav-burger-btn[aria-expanded="true"] .burger-line:nth-child(2) {
+        opacity: 0;
+    }
+
+    .nav-burger-btn[aria-expanded="true"] .burger-line:nth-child(3) {
+        transform: translateY(-6px) rotate(-45deg);
+    }
+
+    .nav-drawer {
+        display: none;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.6rem;
+        margin-top: 0.75rem;
+        padding-top: 0.75rem;
+        border-top: 1px solid var(--border);
+    }
+
+    .nav-drawer.is-open {
+        display: flex;
     }
 
     .nav-list {
-        justify-content: flex-start;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.25rem;
+    }
+
+    .nav-link {
+        width: 100%;
     }
 
     .nav-logout-btn {
@@ -590,5 +670,9 @@ tbody tr:hover {
     button,
     .btn {
         width: 100%;
+    }
+
+    .nav-burger-btn {
+        width: 42px;
     }
 }

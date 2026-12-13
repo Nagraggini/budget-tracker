@@ -6,6 +6,13 @@
 
         <title>Budget Tracker | Dashboard</title>
 
+        <!-- Lapfül ikon (SVG csillag) -->
+        <link
+            rel="icon"
+            type="image/svg+xml"
+            href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%239147ff'%3E%3Cpath d='M12 2.25l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.27l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.25z'/%3E%3C/svg%3E"
+        />
+        
         <!-- Google Fonts -->
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -29,39 +36,60 @@
                     ☀️ / 🌙 Téma
                 </button>
             </header>
+
             <!-- FŐMENÜ -->
             <nav class="main-nav" aria-label="Főmenü">
-                <ul class="nav-list">
-                    <li>
-                        <a href="#" class="nav-link active" aria-current="page"
-                            >Áttekintés (WIP)</a
-                        >
-                    </li>
-                    <li>
-                        <a href="#" class="nav-link">Todo lista (WIP)</a>
-                    </li>
-                    <li>
-                        <a href="#" class="nav-link">Költségvetés (WIP)</a>
-                    </li>
-                </ul>
-
-                <form
-                    th:action="@{/logout}"
-                    action="/logout"
-                    method="post"
-                    class="logout-form"
-                >
-                    <!--A Spring Security CSRF (Cross-Site Request Forgery) védelméhez szükséges rejtett mező.Ha a CSRF védelem aktív, a Spring Security POST kéréseknél ellenőrzi ezt a tokent; ha hiányzik vagy érvénytelen, 403 Forbidden hibával elutasítja a kérést.-->
-                    <input
-                        type="hidden"
-                        th:if="${_csrf != null}"
-                        th:name="${_csrf.parameterName}"
-                        th:value="${_csrf.token}"
-                    />
-                    <button type="submit" class="nav-logout-btn">
-                        Kijelentkezés
+                <div class="nav-mobile-bar">
+                    <span class="nav-mobile-title">Menü</span>
+                    <button
+                        type="button"
+                        class="nav-burger-btn"
+                        aria-label="Menü megnyitása"
+                        aria-expanded="false"
+                        aria-controls="main-nav-drawer"
+                    >
+                        <span class="burger-line" aria-hidden="true"></span>
+                        <span class="burger-line" aria-hidden="true"></span>
+                        <span class="burger-line" aria-hidden="true"></span>
                     </button>
-                </form>
+                </div>
+
+                <div class="nav-drawer" id="main-nav-drawer">
+                    <ul class="nav-list">
+                        <li>
+                            <a
+                                href="#"
+                                class="nav-link active"
+                                aria-current="page"
+                                >Áttekintés (WIP)</a
+                            >
+                        </li>
+                        <li>
+                            <a href="#" class="nav-link">Todo lista (WIP)</a>
+                        </li>
+                        <li>
+                            <a href="#" class="nav-link">Költségvetés (WIP)</a>
+                        </li>
+                    </ul>
+
+                    <form
+                        th:action="@{/logout}"
+                        action="/logout"
+                        method="post"
+                        class="logout-form"
+                    >
+                        <!--A Spring Security CSRF (Cross-Site Request Forgery) védelméhez szükséges rejtett mező.Ha a CSRF védelem aktív, a Spring Security POST kéréseknél ellenőrzi ezt a tokent; ha hiányzik vagy érvénytelen, 403 Forbidden hibával elutasítja a kérést.-->
+                        <input
+                            type="hidden"
+                            th:if="${_csrf != null}"
+                            th:name="${_csrf.parameterName}"
+                            th:value="${_csrf.token}"
+                        />
+                        <button type="submit" class="nav-logout-btn">
+                            Kijelentkezés
+                        </button>
+                    </form>
+                </div>
             </nav>
 
             <!-- HERO SECTION -->
