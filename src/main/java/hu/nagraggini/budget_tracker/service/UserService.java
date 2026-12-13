@@ -1,6 +1,8 @@
 package hu.nagraggini.budget_tracker.service;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -8,50 +10,63 @@ import org.springframework.stereotype.Service;
 import hu.nagraggini.budget_tracker.model.User;
 import hu.nagraggini.budget_tracker.repository.UserRepository;
 
-// Ez egy Service komponens.
+// @Service: jelzi a Springnek, hogy ez egy üzleti logikát (service réteget) megvalósító komponens,
+// amelyből automatikusan bean-t hoz létre és injektálható más osztályokba (pl. controllerekbe).
 @Service
 public class UserService {
 
-    // A repository referenciája a konstruktorban kap értéket, később nem cserélhető
-    // le.
-    private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
+    // A verifikációs link érvényességi ideje órában megadva (24 óra).
+    private static final long VERIFICATION_TOKEN_HOURS = 24L;
 
-    // Konstruktor: a Spring automatikusan átadja a szükséges UserRepository
-    // példányt.
+    // final mezők: a konstruktorban kapnak értéket, így futás közben nem
+    // cserélhetők le véletlenül.
+    private final UserRepository userRepository; // Adatbázis-műveletek (MongoDB) a User dokumentumokon.
+    private final PasswordEncoder passwordEncoder; // Jelszavak biztonságos hash-eléséhez (BCrypt).
+    private final EmailService emailService; // Verifikációs és egyéb rendszer-emailek kiküldéséhez.
+
+    // Konstruktor alapú függőséginjektálás (constructor injection):
+    // a Spring automatikusan átadja a szükséges bean-eket a osztály
+    // példányosításakor.
     public UserService(UserRepository userRepository,
-            PasswordEncoder passwordEncoder) {
-        // Ez a constructor injection, vagyis konstruktoron keresztüli
-        // függőséginjektálás.
+            PasswordEncoder passwordEncoder,
+            EmailService emailService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.emailService = emailService;
     }
 
-    // Felhasználó keresése e-mail alapján
+    // Felhasználó megkeresése e-mail-cím alapján.
+    // Normalizáljuk az e-mailt (szóközök levágása + kisbetűsítés), hogy a keresés
+    // mindig egységes legyen.
+    // Optional<User> tér vissza: vagy talál felhasználót, vagy üres
+    // (Optional.empty()), így elkerülhető a NullPointerException.
     public Optional<User> findByEmail(String email) {
-        // return: továbbadjuk a repository által visszaadott Optional<User> értéket.
-        /*
-         * Optional<User>
-         * Azt jelenti, hogy a keresés eredménye lehet felhasználó, de lehet üres is.
-         */
-        return userRepository.findByEmail(email);
+        return userRepository.findByEmail(email.trim().toLowerCase());
     }
 
-    // Új felhasználó regisztrálása
+    // Új felhasználó regisztrálása és az email-verifikációs folyamat elindítása.
     public User registerUser(String email, String rawPassword) {
-
-        // Mindent kisbetűre állítunk.
+        // Egységes formátumra hozzuk az e-mail-címet (pl. " Test@Mail.com " ->
+        // "test@mail.com").
         String normalizedEmail = email.trim().toLowerCase();
 
-        // Ellenőrizzük, hogy létezik-e már az e-mail-cím
+        // Ellenőrizzük, hogy foglalt-e már az e-mail-cím a MongoDB-ben.
+        // Ha igen, IllegalArgumentException-t dobunk (amit a GlobalExceptionHandler 409
+        // Conflict válasszá alakíthat).
         if (userRepository.findByEmail(normalizedEmail).isPresent()) {
             throw new IllegalArgumentException(
                     "Ez az e-mail-cím már regisztrálva van!");
         }
 
-        // Jelszó hash-elése BCrypt segítségével.
+        // Soha nem tárolunk nyers (plain text) jelszót: a PasswordEncoder (BCrypt)
+        // egyedi salt-tal hash-eli.
         String passwordHash = passwordEncoder.encode(rawPassword);
-        // Felhasználó létrehozása.
+
+        // Véletlenszerű, egyedi token generálása a verifikációs linkhez.
+        String verificationToken = UUID.randomUUID().toString();
+
+        // Új User példány létrehozása alapértelmezett szerepkörrel ("USER"), pénznemmel
+        // ("HUF") és témával ("dark").
         User user = new User(
                 normalizedEmail,
                 passwordHash,
@@ -59,7 +74,50 @@ public class UserService {
                 "HUF",
                 "dark");
 
-        // Mentés MongoDB-be.
-        return userRepository.save(user);
+        // A fiók addig nem hitelesített (verified = false), amíg a felhasználó rá nem
+        // kattint a verifikációs linkre.
+        user.setVerified(false);
+        user.setVerificationToken(verificationToken);
+        // Beállítjuk a token lejárati időpontját (jelenlegi idő + 24 óra).
+        user.setVerificationTokenExpiry(LocalDateTime.now().plusHours(VERIFICATION_TOKEN_HOURS));
+
+        // Elmentjük a felhasználót a MongoDB adatbázisba.
+        User savedUser = userRepository.save(user);
+
+        // Elküldjük a verifikációs e-mailt a generált tokennel.
+        emailService.sendVerificationEmail(savedUser.getEmail(), verificationToken);
+
+        // Visszaadjuk a mentett User objektumot.
+        return savedUser;
+    }
+
+    // E-mail-cím megerősítése a linkben kapott token alapján.
+    // Igaz értékkel tér vissza, ha a verifikáció sikeres; hamissal, ha érvénytelen
+    // vagy lejárt a token.
+    public boolean verifyUser(String token) {
+        // Megkeressük a tokenhez tartozó felhasználót.
+        Optional<User> userOpt = userRepository.findByVerificationToken(token);
+        if (userOpt.isEmpty()) {
+            return false; // Nem létezik ilyen verifikációs token.
+        }
+
+        User user = userOpt.get();
+
+        // Ellenőrizzük, hogy van-e beállított lejárat, és hogy még nem járt-e le a
+        // token.
+        if (user.getVerificationTokenExpiry() == null
+                || user.getVerificationTokenExpiry().isBefore(LocalDateTime.now())) {
+            return false; // A token lejárt.
+        }
+
+        // Megjelöljük a felhasználót verifikáltnak, és töröljük a már felhasznált
+        // tokent + lejáratot.
+        user.setVerified(true);
+        user.setVerificationToken(null);
+        user.setVerificationTokenExpiry(null);
+
+        // Módosított állapot mentése a MongoDB-be.
+        userRepository.save(user);
+        return true;
     }
 }
