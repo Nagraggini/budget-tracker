@@ -8,6 +8,7 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import jakarta.mail.internet.MimeMessage;
 
@@ -20,6 +21,9 @@ public class EmailService {
 
     private final JavaMailSender mailSender;
 
+    @Value("${app.base-url}")
+    private String baseUrl;
+
     @Value("${spring.mail.username}")
     private String from;
 
@@ -29,6 +33,7 @@ public class EmailService {
 
     @Async // Engedélyezzük az aszinkron futtatást.
     public void sendVerificationEmail(String email, String verificationToken) {
+        log.info("Sending verification email to {} on thread {}", email, Thread.currentThread().getName());
         String subject = "Email Verification";
         String path = "/req/signup/verify";
         String message = "Click the button below to verify your email address:";
@@ -44,7 +49,7 @@ public class EmailService {
 
     private void sendEmail(String email, String token, String subject, String path, String message) {
         try {
-            String actionUrl = ServletUriComponentsBuilder.fromCurrentContextPath()
+            String actionUrl = UriComponentsBuilder.fromUriString(baseUrl)
                     .path(path)
                     .queryParam("token", token)
                     .toUriString();
@@ -69,6 +74,8 @@ public class EmailService {
             helper.setFrom(from);
             helper.setText(content, true);
             mailSender.send(mimeMessage);
+
+            log.info("Verification email sent to {} on thread {}", email, Thread.currentThread().getName());
 
         } catch (Exception e) {
             log.error("Failed to send email to {}: {}", email, e.getMessage());
