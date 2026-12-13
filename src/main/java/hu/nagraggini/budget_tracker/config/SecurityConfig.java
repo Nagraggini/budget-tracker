@@ -91,6 +91,8 @@ public class SecurityConfig {
                                 // szűrők előtt rendelkezésre álljon.
                                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
+                http.logout(logout -> logout.logoutUrl("/logout").logoutSuccessUrl("/login?logout"));
+
                 return http.build();
         }
 }
