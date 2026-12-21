@@ -1542,6 +1542,52 @@ Ezeket az osztályokat kell módosítani hozzá:
 User
 CustomUserDetailsService
 
+# STMP helyett Brevo Free
+
+Brevo ingyenes csomagjában is szükséges egy elfogadott, ellenőrzött feladó. A Gmail-címedet feladóként külön ellenőrizheted, saját domaint viszont nem feltétlenül kell vásárolnod. 
+Home+1
+
+
+Amit beállítunk:
+1. Bárki megadhatja a saját emailcímét a regisztrációkor.
+2. A Budget Tracker generál egy ellenőrző tokent.
+3. A Brevo elküldi az ellenőrző linket.
+4. A felhasználó rákattint.
+5. A Spring Boot ellenőrzi a tokent, és aktiválja a fiókot.
+A napi 300 emailes ingyenes keret ehhez bőven elegendő.
+
+Regisztrálj ide:
+https://onboarding.brevo.com/account/register
+
+## Brevo API-kulcs létrehozása
+
+A Brevo Dashboardon:
+1. Keresd meg a Settings menüpontot.
+2. Nyisd meg az SMTP & API részt.
+3. Válaszd az API Keys fület.
+4. Kattints a Generate a new API key gombra.
+5. Nevezd el: budget-tracker.
+6. Másold ki az API-kulcsot.
+   
+Biztonság
+ Az API-kulcsot ne töltsd fel GitHub-ra, secret-nek állítsd be, valamint render.com-ra is.
+
+## Feladó emailcím ellenőrzése
+
+A Brevo felületén keresd meg:
+
+Settings → Senders, Domains & Dedicated IPs → Senders
+
+Add hozzá a feladó emailcímedet, és végezd el az ellenőrzést.
+
+Az új folyamat:
+EmailService → RestClient → Brevo HTTPS API → felhasználó
+
+A Brevo API végpontja:
+https://api.brevo.com/v3/smtp/email
+
+A Brevo JSON formátumú kérést vár, amely tartalmazza a feladót, a címzettet, a tárgyat és a HTML-tartalmat.
+
 # Oracle VM hosztolás beállítása
 
 <!--TODO -->
