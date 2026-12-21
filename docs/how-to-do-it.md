@@ -1569,6 +1569,10 @@ A Brevo Dashboardon:
 5. Nevezd el: budget-tracker.
 6. Másold ki az API-kulcsot.
    
+Environment variable	Érték
+BREVO_API_KEY	Saját Brevo API-kulcs
+BREVO_SENDER_EMAIL	Brevo-ban ellenőrzött feladó emailcímed
+
 Biztonság
  Az API-kulcsot ne töltsd fel GitHub-ra, secret-nek állítsd be, valamint render.com-ra is.
 
