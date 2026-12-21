@@ -34,8 +34,8 @@ public class EmailService {
     @Value("${brevo.sender-name}")
     private String senderName;
 
-    public EmailService(RestClient.Builder restClientBuilder) {
-        this.restClient = restClientBuilder.build();
+    public EmailService() {
+        this.restClient = RestClient.builder().build();
     }
 
     public void sendVerificationEmail(String email, String verificationToken) {
@@ -99,6 +99,9 @@ public class EmailService {
 
         } catch (Exception e) {
             log.error("Failed to send email to {}: {}", email, e.getMessage(), e);
+
+            throw new IllegalStateException(
+                    "Sending the email failed.", e);
         }
     }
 }
