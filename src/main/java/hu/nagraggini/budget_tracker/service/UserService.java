@@ -84,8 +84,10 @@ public class UserService {
         // Elmentjük a felhasználót a MongoDB adatbázisba.
         User savedUser = userRepository.save(user);
 
-        // Elküldjük a verifikációs e-mailt a generált tokennel.
-        emailService.sendVerificationEmail(savedUser.getEmail(), verificationToken);
+        // Elküldjük a verifikációs emailt.
+        emailService.sendVerificationEmail(
+                savedUser.getEmail(),
+                verificationToken);
 
         // Visszaadjuk a mentett User objektumot.
         return savedUser;
