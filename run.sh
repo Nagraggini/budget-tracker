@@ -4,6 +4,10 @@ set -a
 source .env
 set +a
 
+./mvnw clean
+
+./mvnw compile
+
 ./mvnw spring-boot:run
 
 # ./run.sh

@@ -1542,6 +1542,72 @@ Ezeket az osztályokat kell módosítani hozzá:
 User
 CustomUserDetailsService
 
+# STMP helyett Brevo Free
+
+Brevo ingyenes csomagjában is szükséges egy elfogadott, ellenőrzött feladó. A Gmail-címedet feladóként külön ellenőrizheted, saját domaint viszont nem feltétlenül kell vásárolnod. 
+Home+1
+
+
+Amit beállítunk:
+1. Bárki megadhatja a saját emailcímét a regisztrációkor.
+2. A Budget Tracker generál egy ellenőrző tokent.
+3. A Brevo elküldi az ellenőrző linket.
+4. A felhasználó rákattint.
+5. A Spring Boot ellenőrzi a tokent, és aktiválja a fiókot.
+A napi 300 emailes ingyenes keret ehhez bőven elegendő.
+
+Regisztrálj ide:
+https://onboarding.brevo.com/account/register
+
+## Brevo API-kulcs létrehozása
+
+A Brevo Dashboardon:
+1. Keresd meg a Settings menüpontot.
+2. Nyisd meg az SMTP & API részt.
+3. Válaszd az API Keys fület.
+4. Kattints a Generate a new API key gombra.
+5. Nevezd el: budget-tracker.
+6. Másold ki az API-kulcsot.
+   
+Environment variable	Érték
+BREVO_API_KEY	Saját Brevo API-kulcs
+BREVO_SENDER_EMAIL	Brevo-ban ellenőrzött feladó emailcímed
+
+Biztonság
+ Az API-kulcsot ne töltsd fel GitHub-ra, secret-nek állítsd be, valamint render.com-ra is.
+
+## Feladó emailcím ellenőrzése
+
+A Brevo felületén keresd meg:
+
+Settings → Senders, Domains & Dedicated IPs → Senders
+
+Add hozzá a feladó emailcímedet, és végezd el az ellenőrzést.
+
+Az új folyamat:
+EmailService → RestClient → Brevo HTTPS API → felhasználó
+
+A Brevo API végpontja:
+https://api.brevo.com/v3/smtp/email
+
+A Brevo JSON formátumú kérést vár, amely tartalmazza a feladót, a címzettet, a tárgyat és a HTML-tartalmat.
+
+## IP címek engedélyezése
+
+### Lokális
+
+https://app.brevo.com/security/authorised_ips oldalon engdélyezd a saját ip címedet, melyet itt tudsz lecsekkolni: https://www.whatismyip.com/
+
+### Render.com
+
+A Renderen a következőket kell tennünk:
+
+1. Nyisd meg a Render Dashboard oldalt.
+2. Válaszd ki a Budget Tracker Web Service-t.
+3. Kattints a Connect menüre.
+4. Válaszd az Outbound fület.
+5. Másold ki az ott megjelenő IP-tartományokat a https://app.brevo.com/security/authorised_ips-ra.
+
 # Oracle VM hosztolás beállítása
 
 <!--TODO -->
