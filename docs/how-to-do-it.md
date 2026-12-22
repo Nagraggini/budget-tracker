@@ -1592,6 +1592,22 @@ https://api.brevo.com/v3/smtp/email
 
 A Brevo JSON formátumú kérést vár, amely tartalmazza a feladót, a címzettet, a tárgyat és a HTML-tartalmat.
 
+## IP címek engedélyezése
+
+### Lokális
+
+https://app.brevo.com/security/authorised_ips oldalon engdélyezd a saját ip címedet, melyet itt tudsz lecsekkolni: https://www.whatismyip.com/
+
+### Render.com
+
+A Renderen a következőket kell tennünk:
+
+1. Nyisd meg a Render Dashboard oldalt.
+2. Válaszd ki a Budget Tracker Web Service-t.
+3. Kattints a Connect menüre.
+4. Válaszd az Outbound fület.
+5. Másold ki az ott megjelenő IP-tartományokat a https://app.brevo.com/security/authorised_ips-ra.
+
 # Oracle VM hosztolás beállítása
 
 <!--TODO -->
