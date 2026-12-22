@@ -11,6 +11,10 @@ You can follow your expenses and incomes.
 - Spring Security
 - Frontend: Thymeleaf + JavaScript
 
+# Diagram
+
+[![Architecture diagram of nagraggini/budget-tracker](https://gitdiagram.com/nagraggini/budget-tracker/diagram.png)](https://gitdiagram.com/nagraggini/budget-tracker?utm_source=readme&utm_medium=picture)
+
 # How to run on local
 
 Clone repository: https://github.com/Nagraggini/budget-tracker.git
