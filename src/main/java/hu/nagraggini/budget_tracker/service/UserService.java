@@ -85,9 +85,11 @@ public class UserService {
         User savedUser = userRepository.save(user);
 
         // Elküldjük a verifikációs emailt.
-        emailService.sendVerificationEmail(
-                savedUser.getEmail(),
-                verificationToken);
+        /*
+         * emailService.sendVerificationEmail(
+         * savedUser.getEmail(),
+         * verificationToken);
+         */
 
         // Visszaadjuk a mentett User objektumot.
         return savedUser;
